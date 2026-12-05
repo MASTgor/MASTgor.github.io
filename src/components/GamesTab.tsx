@@ -142,6 +142,12 @@ export function GamesTab({
                     </span>
                   </div>
 
+                  {item.suggestedBy && (
+                    <div className="game-date">
+                      Предложил: <strong>{item.suggestedBy}</strong>
+                    </div>
+                  )}
+
                   {item.checkpoint && (
                     <div className="checkpoint-box">
                       <span className="checkpoint-label">Остановились:</span> {item.checkpoint}

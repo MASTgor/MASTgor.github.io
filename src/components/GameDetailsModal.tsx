@@ -84,6 +84,12 @@ export function GameDetailsModal({ game, streams, calendar, onClose }: GameDetai
               </div>
             </div>
 
+            {game.suggestedBy && (
+              <div className="game-date">
+                Предложил: <strong>{game.suggestedBy}</strong>
+              </div>
+            )}
+
             {game.checkpoint && (
               <div className="checkpoint-box">
                 <span className="checkpoint-label">Остановились:</span> {game.checkpoint}

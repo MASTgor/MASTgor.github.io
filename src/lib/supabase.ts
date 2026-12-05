@@ -9,6 +9,9 @@ import type {
   PlannedStream,
   StreamRecord,
   StreamsHistoryData,
+  SuggestionItem,
+  SuggestionSource,
+  SuggestionStatus,
 } from '../types';
 
 const supabaseUrl =
@@ -37,6 +40,7 @@ interface GameRow {
   date_to: string | null;
   vod_url: string | null;
   boosty_url: string | null;
+  suggested_by: string | null;
 }
 
 interface CalendarEventRow {
@@ -61,6 +65,7 @@ interface StreamRow {
   image: string | null;
   vod_url: string | null;
   boosty_url: string | null;
+  suggested_by: string | null;
 }
 
 interface NewsRow {
@@ -73,6 +78,23 @@ interface NewsRow {
 interface FaqRow {
   q: string;
   a: string;
+}
+
+interface SuggestionFeedRow {
+  id: number;
+  author_id: string;
+  author_name: string;
+  title: string;
+  source: SuggestionSource;
+  external_id: string | null;
+  image: string | null;
+  note: string | null;
+  status: SuggestionStatus;
+  created_at: string;
+  updated_at: string;
+  likes_count: number;
+  dislikes_count: number;
+  score: number;
 }
 
 export async function fetchCalendarDataFromDb(): Promise<CalendarData> {
@@ -97,6 +119,7 @@ export async function fetchCalendarDataFromDb(): Promise<CalendarData> {
     ...(row.date_to ? { dateTo: row.date_to } : {}),
     ...(row.vod_url ? { vodUrl: row.vod_url } : {}),
     ...(row.boosty_url ? { boostyUrl: row.boosty_url } : {}),
+    ...(row.suggested_by ? { suggestedBy: row.suggested_by } : {}),
   }));
 
   const calendar: Record<string, PlannedStream[]> = {};
@@ -138,6 +161,7 @@ export async function fetchStreamsFromDb(): Promise<StreamsHistoryData> {
     ...(row.image ? { image: row.image } : {}),
     ...(row.vod_url ? { vodUrl: row.vod_url } : {}),
     ...(row.boosty_url ? { boostyUrl: row.boosty_url } : {}),
+    ...(row.suggested_by ? { suggestedBy: row.suggested_by } : {}),
   }));
 
   return { streams };
@@ -161,4 +185,30 @@ export async function fetchFaqFromDb(): Promise<FaqItem[]> {
 
   if (error) throw error;
   return (data || []) as FaqRow[];
+}
+
+export async function fetchSuggestionsFromDb(): Promise<SuggestionItem[]> {
+  const { data, error } = await supabase
+    .from('suggestions_feed')
+    .select('*')
+    .order('score', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return ((data || []) as SuggestionFeedRow[]).map((row) => ({
+    id: Number(row.id),
+    authorId: row.author_id,
+    authorName: row.author_name || 'Зритель',
+    title: row.title,
+    source: row.source,
+    ...(row.external_id ? { externalId: row.external_id } : {}),
+    ...(row.image ? { image: row.image } : {}),
+    ...(row.note ? { note: row.note } : {}),
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    likesCount: Number(row.likes_count || 0),
+    dislikesCount: Number(row.dislikes_count || 0),
+    score: Number(row.score || 0),
+  }));
 }

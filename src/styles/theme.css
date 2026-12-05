@@ -1960,3 +1960,133 @@ body,
     grid-template-columns: 1fr;
   }
 }
+
+/* Вкладка Предложка */
+.suggestions-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.suggestions-hint {
+  margin: 6px 0 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.suggestions-count-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.suggestion-cover-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel);
+  font-size: 36px;
+  color: var(--text-muted);
+}
+
+.suggestion-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.suggestion-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 2px solid var(--void);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggestion-vote-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.suggestion-score-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  background: var(--slot);
+  border: 3px solid var(--void);
+  box-shadow:
+    inset 3px 3px 0 0 var(--slot-wall),
+    inset -3px -3px 0 0 var(--slot-lip);
+}
+
+.suggestion-score {
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text);
+  text-shadow: 2px 2px 0 var(--void);
+}
+
+.suggestion-score.is-positive {
+  color: var(--green);
+}
+
+.suggestion-score.is-negative {
+  color: #f85149;
+}
+
+.btn.vote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 6px 10px;
+  line-height: 1;
+}
+
+.btn.vote-btn.is-locked {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn.vote-btn.is-locked:hover,
+.btn.vote-btn.is-locked:active {
+  filter: none;
+  transform: none;
+  box-shadow:
+    inset 3px 3px 0 0 var(--panel-hi),
+    inset -3px -3px 0 0 var(--panel-lo),
+    4px 4px 0 0 var(--shadow);
+}
+
+.vote-arrow-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.vote-arrow-up {
+  color: var(--green);
+}
+
+.vote-arrow-down {
+  color: #f85149;
+}
+
+.suggestion-admin-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}

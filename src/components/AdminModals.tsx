@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { FaqItem, GameItem, GameSource, GameStatus, NewsItem, StreamRecord } from '../types';
+import type {
+  FaqItem,
+  GameItem,
+  GameSource,
+  GameStatus,
+  NewsItem,
+  StreamRecord,
+  SuggestionSource,
+} from '../types';
 
 function toDatetimeLocal(ms: number): string {
   const d = new Date(ms);
@@ -586,6 +594,136 @@ export function FaqEditorModal({
           )}
           <button type="submit" className="btn btn-sm btn-primary">
             Сохранить
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export interface SuggestionDraft {
+  authorId: string;
+  authorName: string;
+  title: string;
+  source: SuggestionSource;
+  externalId?: string;
+  image?: string;
+  note?: string;
+}
+
+export function SuggestionEditorModal({
+  onSave,
+  onClose,
+}: {
+  onSave: (draft: SuggestionDraft) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState<SuggestionDraft>({
+    authorId: `admin_test_${Date.now()}`,
+    authorName: 'Тестовый зритель',
+    title: '',
+    source: 'manual',
+    externalId: '',
+    image: '',
+    note: '',
+  });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <form
+        className="modal-card admin-modal"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!draft.title.trim() || !draft.authorId.trim()) return;
+          onSave({
+            ...draft,
+            title: draft.title.trim(),
+            authorId: draft.authorId.trim(),
+            authorName: draft.authorName.trim() || 'Зритель',
+          });
+        }}
+      >
+        <div className="admin-modal-head">
+          <h3>Добавить тестовое предложение</h3>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Закрыть">
+            ✕
+          </button>
+        </div>
+
+        <CategorySearchBox
+          onPick={(picked) =>
+            setDraft((d) => ({
+              ...d,
+              title: picked.name + (picked.year || ''),
+              source: picked.source,
+              externalId: picked.id,
+              image: picked.image || d.image,
+            }))
+          }
+        />
+
+        <div className="admin-form-grid">
+          <label className="admin-field admin-col-2">
+            <span>Название игры / шоу *</span>
+            <input
+              className="admin-input"
+              required
+              minLength={2}
+              maxLength={120}
+              value={draft.title}
+              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            />
+          </label>
+          <label className="admin-field">
+            <span>Ник автора</span>
+            <input
+              className="admin-input"
+              value={draft.authorName}
+              onChange={(e) => setDraft({ ...draft, authorName: e.target.value })}
+            />
+          </label>
+          <label className="admin-field">
+            <span>ID автора (1 автор = 1 предложение) *</span>
+            <input
+              className="admin-input"
+              required
+              value={draft.authorId}
+              onChange={(e) => setDraft({ ...draft, authorId: e.target.value })}
+            />
+          </label>
+          <label className="admin-field admin-col-2">
+            <span>URL обложки</span>
+            <input
+              className="admin-input"
+              value={draft.image || ''}
+              onChange={(e) => setDraft({ ...draft, image: e.target.value })}
+            />
+          </label>
+          <label className="admin-field admin-col-2">
+            <span>Комментарий</span>
+            <textarea
+              rows={2}
+              maxLength={300}
+              className="admin-input"
+              value={draft.note || ''}
+              onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+            />
+          </label>
+        </div>
+
+        <div className="admin-modal-footer">
+          <span />
+          <button type="submit" className="btn btn-sm btn-primary">
+            Добавить в БД
           </button>
         </div>
       </form>

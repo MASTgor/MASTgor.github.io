@@ -1,5 +1,24 @@
 export type GameStatus = 'inprogress' | 'planned' | 'completed';
 export type GameSource = 'twitch' | 'kinopoisk';
+export type SuggestionStatus = 'pending' | 'accepted' | 'rejected' | 'done';
+export type SuggestionSource = 'twitch' | 'kinopoisk' | 'manual';
+
+export interface SuggestionItem {
+  id: number;
+  authorId: string;
+  authorName: string;
+  title: string;
+  source: SuggestionSource;
+  externalId?: string;
+  image?: string;
+  note?: string;
+  status: SuggestionStatus;
+  createdAt: string;
+  updatedAt: string;
+  likesCount: number;
+  dislikesCount: number;
+  score: number;
+}
 
 export interface GameItem {
   id: string;
@@ -14,6 +33,7 @@ export interface GameItem {
   dateTo?: string;
   vodUrl?: string;
   boostyUrl?: string;
+  suggestedBy?: string;
 }
 
 export interface PlannedStream {
@@ -42,6 +62,7 @@ export interface StreamRecord {
   image?: string;
   vodUrl?: string;
   boostyUrl?: string;
+  suggestedBy?: string;
 }
 
 export interface StreamsHistoryData {
@@ -64,7 +85,7 @@ export interface FaqItem {
   a: string;
 }
 
-export type TabId = 'home' | 'games' | 'calendar';
+export type TabId = 'home' | 'games' | 'calendar' | 'suggestions';
 
 export interface TwitchLiveState {
   status: 'loading' | 'live' | 'offline';

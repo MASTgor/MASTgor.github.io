@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarTab } from './components/CalendarTab';
 import { GamesTab } from './components/GamesTab';
 import { HomeTab } from './components/HomeTab';
+import { SuggestionsTab } from './components/SuggestionsTab';
+import type { SuggestionDraft } from './components/AdminModals';
 import type {
   CalendarData,
   FaqItem,
   NewsItem,
   StreamRecord,
   StreamsHistoryData,
+  SuggestionItem,
   TabId,
   TwitchLiveState,
 } from './types';
@@ -16,6 +19,7 @@ import {
   fetchFaqFromDb,
   fetchNewsFromDb,
   fetchStreamsFromDb,
+  fetchSuggestionsFromDb,
 } from './lib/supabase';
 import { fetchTwitchLiveStatus } from './utils/format';
 
@@ -24,12 +28,13 @@ const IS_ADMIN = import.meta.env.VITE_ADMIN === 'true';
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'home', label: 'Главная' },
   { id: 'games', label: 'Игры и просмотр' },
+  { id: 'suggestions', label: 'Предложка' },
   { id: 'calendar', label: 'Календарь и стримы' },
 ];
 
 function getTabFromHash(): TabId {
   const hash = window.location.hash.replace('#', '').trim();
-  if (hash === 'games' || hash === 'calendar' || hash === 'home') {
+  if (hash === 'games' || hash === 'calendar' || hash === 'suggestions' || hash === 'home') {
     return hash;
   }
   return 'home';
@@ -42,6 +47,7 @@ export function App() {
   const [streamsData, setStreamsData] = useState<StreamsHistoryData>({ streams: [] });
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [faqList, setFaqList] = useState<FaqItem[]>([]);
+  const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
   const [liveState, setLiveState] = useState<TwitchLiveState>({ status: 'loading' });
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
 
@@ -88,6 +94,10 @@ export function App() {
           .then((data: { faq?: FaqItem[] }) => setFaqList(data.faq || []))
           .catch(() => {});
       });
+
+    fetchSuggestionsFromDb()
+      .then((data) => setSuggestions(data))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -134,6 +144,77 @@ export function App() {
   const handleSaveFaq = async (nextFaq: FaqItem[]) => {
     setFaqList(nextFaq);
     await saveKind('faq', { faq: nextFaq }, 'FAQ сохранён');
+  };
+
+  const refreshSuggestions = async () => {
+    const data = await fetchSuggestionsFromDb();
+    setSuggestions(data);
+  };
+
+  const handleAddSuggestion = async (draft: SuggestionDraft) => {
+    const res = await fetch('/api/suggestions/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.error || 'Ошибка добавления', true);
+      return;
+    }
+    await refreshSuggestions();
+    showToast('Предложение добавлено в БД');
+  };
+
+  const handleAcceptSuggestion = async (id: number) => {
+    const res = await fetch('/api/suggestions/accept', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.error || 'Ошибка переноса в планы', true);
+      return;
+    }
+    const [nextSug, nextCal] = await Promise.all([
+      fetchSuggestionsFromDb(),
+      fetchCalendarDataFromDb(),
+    ]);
+    setSuggestions(nextSug);
+    setCalendarData(nextCal);
+    showToast('Перенесено в «Игры и просмотр» (Запланировано)');
+  };
+
+  const handleDeleteSuggestion = async (id: number) => {
+    const res = await fetch('/api/suggestions/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      showToast('Ошибка удаления', true);
+      return;
+    }
+    await refreshSuggestions();
+    showToast('Предложение удалено');
+  };
+
+  const handleVoteSuggestion = async (suggestionId: number, vote: -1 | 0 | 1) => {
+    const res = await fetch('/api/suggestions/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        suggestionId,
+        voterId: `admin_tester_${Date.now()}`,
+        vote,
+      }),
+    });
+    if (!res.ok) {
+      showToast('Ошибка голосования', true);
+      return;
+    }
+    await refreshSuggestions();
   };
 
   const handleSync = async () => {
@@ -230,6 +311,16 @@ export function App() {
             onSaveGames={(nextGames) =>
               handleSaveCalendar({ ...calendarData, games: nextGames })
             }
+          />
+        )}
+        {activeTab === 'suggestions' && (
+          <SuggestionsTab
+            suggestions={suggestions}
+            isAdmin={IS_ADMIN}
+            onAddSuggestion={handleAddSuggestion}
+            onAcceptSuggestion={handleAcceptSuggestion}
+            onDeleteSuggestion={handleDeleteSuggestion}
+            onVoteSuggestion={handleVoteSuggestion}
           />
         )}
         {activeTab === 'calendar' && (
