@@ -86,7 +86,7 @@ export function GameDetailsModal({ game, streams, calendar, onClose }: GameDetai
 
             {game.suggestedBy && (
               <div className="game-date">
-                Предложил: <strong>{game.suggestedBy}</strong>
+                Предложил <strong>{game.suggestedBy}</strong>
               </div>
             )}
 

@@ -144,7 +144,7 @@ export function GamesTab({
 
                   {item.suggestedBy && (
                     <div className="game-date">
-                      Предложил: <strong>{item.suggestedBy}</strong>
+                      Предложил <strong>{item.suggestedBy}</strong>
                     </div>
                   )}
 

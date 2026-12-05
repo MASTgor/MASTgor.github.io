@@ -121,7 +121,7 @@ export function SuggestionsTab({
                   </div>
 
                   <div className="game-date">
-                    Предложил: <strong>{item.authorName}</strong>
+                    Предложил <strong>{item.authorName}</strong>
                   </div>
 
                   {item.note && <p className="suggestion-note">{item.note}</p>}

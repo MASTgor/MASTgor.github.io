@@ -7,8 +7,8 @@
       "image": "https://static-cdn.jtvnw.net/ttv-boxart/2067181260_IGDB-285x380.jpg",
       "source": "twitch",
       "status": "inprogress",
-      "lastStreamDate": "2026-11-05",
-      "dateFrom": "2026-11-01"
+      "dateFrom": "2026-11-01",
+      "lastStreamDate": "2026-11-05"
     },
     {
       "id": "5451177",
@@ -29,22 +29,6 @@
       "lastStreamDate": "2026-10-19"
     },
     {
-      "id": "369075",
-      "name": "A Hat in Time",
-      "year": "",
-      "image": "https://static-cdn.jtvnw.net/ttv-boxart/369075_IGDB-285x380.jpg",
-      "source": "twitch",
-      "status": "planned"
-    },
-    {
-      "id": "278888515",
-      "name": "Gartic Phone",
-      "year": "",
-      "image": "https://static-cdn.jtvnw.net/ttv-boxart/278888515_IGDB-285x380.jpg",
-      "source": "twitch",
-      "status": "planned"
-    },
-    {
       "id": "12482",
       "name": "The Legend of Zelda: Majora's Mask",
       "year": "",
@@ -57,14 +41,6 @@
       "name": "Rayman 3: Hoodlum Havoc",
       "year": "",
       "image": "https://static-cdn.jtvnw.net/ttv-boxart/5338_IGDB-285x380.jpg",
-      "source": "twitch",
-      "status": "planned"
-    },
-    {
-      "id": "91423",
-      "name": "Dark Souls II",
-      "year": "",
-      "image": "https://static-cdn.jtvnw.net/ttv-boxart/91423_IGDB-285x380.jpg",
       "source": "twitch",
       "status": "planned"
     },

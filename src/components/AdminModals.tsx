@@ -620,7 +620,7 @@ export function SuggestionEditorModal({
 }) {
   const [draft, setDraft] = useState<SuggestionDraft>({
     authorId: `admin_test_${Date.now()}`,
-    authorName: 'Тестовый зритель',
+    authorName: 'Стример',
     title: '',
     source: 'manual',
     externalId: '',
