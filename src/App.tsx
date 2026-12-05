@@ -11,6 +11,12 @@ import type {
   TabId,
   TwitchLiveState,
 } from './types';
+import {
+  fetchCalendarDataFromDb,
+  fetchFaqFromDb,
+  fetchNewsFromDb,
+  fetchStreamsFromDb,
+} from './lib/supabase';
 import { fetchTwitchLiveStatus } from './utils/format';
 
 const IS_ADMIN = import.meta.env.VITE_ADMIN === 'true';
@@ -46,25 +52,42 @@ export function App() {
 
   const loadAllData = useCallback(() => {
     const bust = IS_ADMIN ? `?t=${Date.now()}` : '';
-    fetch(`/data/calendar-data.json${bust}`)
-      .then((r) => (r.ok ? r.json() : { games: [], calendar: {} }))
-      .then((data: CalendarData) => setCalendarData(data))
-      .catch(() => {});
 
-    fetch(`/data/streams-history.json${bust}`)
-      .then((r) => (r.ok ? r.json() : { streams: [] }))
-      .then((data: StreamsHistoryData) => setStreamsData(data))
-      .catch(() => {});
+    fetchCalendarDataFromDb()
+      .then((data) => setCalendarData(data))
+      .catch(() => {
+        fetch(`/data/calendar-data.json${bust}`)
+          .then((r) => (r.ok ? r.json() : { games: [], calendar: {} }))
+          .then((data: CalendarData) => setCalendarData(data))
+          .catch(() => {});
+      });
 
-    fetch(`/data/news.json${bust}`)
-      .then((r) => (r.ok ? r.json() : { news: [] }))
-      .then((data: { news?: NewsItem[] }) => setNewsList(data.news || []))
-      .catch(() => {});
+    fetchStreamsFromDb()
+      .then((data) => setStreamsData(data))
+      .catch(() => {
+        fetch(`/data/streams-history.json${bust}`)
+          .then((r) => (r.ok ? r.json() : { streams: [] }))
+          .then((data: StreamsHistoryData) => setStreamsData(data))
+          .catch(() => {});
+      });
 
-    fetch(`/data/faq.json${bust}`)
-      .then((r) => (r.ok ? r.json() : { faq: [] }))
-      .then((data: { faq?: FaqItem[] }) => setFaqList(data.faq || []))
-      .catch(() => {});
+    fetchNewsFromDb()
+      .then((data) => setNewsList(data))
+      .catch(() => {
+        fetch(`/data/news.json${bust}`)
+          .then((r) => (r.ok ? r.json() : { news: [] }))
+          .then((data: { news?: NewsItem[] }) => setNewsList(data.news || []))
+          .catch(() => {});
+      });
+
+    fetchFaqFromDb()
+      .then((data) => setFaqList(data))
+      .catch(() => {
+        fetch(`/data/faq.json${bust}`)
+          .then((r) => (r.ok ? r.json() : { faq: [] }))
+          .then((data: { faq?: FaqItem[] }) => setFaqList(data.faq || []))
+          .catch(() => {});
+      });
   }, []);
 
   useEffect(() => {

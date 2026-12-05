@@ -12,6 +12,7 @@
     "admin": "node admin/server.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
