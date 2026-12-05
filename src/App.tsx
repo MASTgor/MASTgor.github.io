@@ -57,43 +57,21 @@ export function App() {
   }, []);
 
   const loadAllData = useCallback(() => {
-    const bust = IS_ADMIN ? `?t=${Date.now()}` : '';
-
     fetchCalendarDataFromDb()
       .then((data) => setCalendarData(data))
-      .catch(() => {
-        fetch(`/data/calendar-data.json${bust}`)
-          .then((r) => (r.ok ? r.json() : { games: [], calendar: {} }))
-          .then((data: CalendarData) => setCalendarData(data))
-          .catch(() => {});
-      });
+      .catch(() => {});
 
     fetchStreamsFromDb()
       .then((data) => setStreamsData(data))
-      .catch(() => {
-        fetch(`/data/streams-history.json${bust}`)
-          .then((r) => (r.ok ? r.json() : { streams: [] }))
-          .then((data: StreamsHistoryData) => setStreamsData(data))
-          .catch(() => {});
-      });
+      .catch(() => {});
 
     fetchNewsFromDb()
       .then((data) => setNewsList(data))
-      .catch(() => {
-        fetch(`/data/news.json${bust}`)
-          .then((r) => (r.ok ? r.json() : { news: [] }))
-          .then((data: { news?: NewsItem[] }) => setNewsList(data.news || []))
-          .catch(() => {});
-      });
+      .catch(() => {});
 
     fetchFaqFromDb()
       .then((data) => setFaqList(data))
-      .catch(() => {
-        fetch(`/data/faq.json${bust}`)
-          .then((r) => (r.ok ? r.json() : { faq: [] }))
-          .then((data: { faq?: FaqItem[] }) => setFaqList(data.faq || []))
-          .catch(() => {});
-      });
+      .catch(() => {});
 
     fetchSuggestionsFromDb()
       .then((data) => setSuggestions(data))
