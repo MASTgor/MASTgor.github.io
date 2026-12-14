@@ -3,9 +3,13 @@ import { type SearchPickItem, searchCategories } from '../lib/search';
 import type { ViewerSuggestionInput } from '../lib/supabase';
 import type { GameSource, SuggestionItem, TwitchAuthUser } from '../types';
 import { type SuggestionDraft, SuggestionEditorModal } from './AdminModals';
+import { PixelLoader } from './PixelLoader';
+
+type CategoryFilter = 'all' | 'twitch' | 'kinopoisk';
 
 interface SuggestionsTabProps {
   suggestions: SuggestionItem[];
+  loading?: boolean;
   isAdmin?: boolean;
   twitchUser: TwitchAuthUser | null;
   authLoading?: boolean;
@@ -60,6 +64,7 @@ const TwitchIcon = () => (
 
 export function SuggestionsTab({
   suggestions,
+  loading = false,
   isAdmin = false,
   twitchUser,
   authLoading = false,
@@ -75,6 +80,7 @@ export function SuggestionsTab({
   onVoteSuggestion,
 }: SuggestionsTabProps) {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
 
   const [formOpen, setFormOpen] = useState(false);
   const [source, setSource] = useState<GameSource>('twitch');
@@ -111,6 +117,24 @@ export function SuggestionsTab({
       return b.createdAt.localeCompare(a.createdAt);
     });
   }, [suggestions]);
+
+  const filterCounts = useMemo(() => {
+    let games = 0;
+    let movies = 0;
+    for (const item of sorted) {
+      if (item.source === 'kinopoisk') movies += 1;
+      else games += 1;
+    }
+    return { all: sorted.length, twitch: games, kinopoisk: movies };
+  }, [sorted]);
+
+  const filtered = useMemo(() => {
+    if (categoryFilter === 'all') return sorted;
+    if (categoryFilter === 'kinopoisk') {
+      return sorted.filter((item) => item.source === 'kinopoisk');
+    }
+    return sorted.filter((item) => item.source !== 'kinopoisk');
+  }, [sorted, categoryFilter]);
 
   const isOwnSuggestion = (item: SuggestionItem) =>
     Boolean(
@@ -448,8 +472,34 @@ export function SuggestionsTab({
       )}
 
       <div className="sub-tabs-bar">
-        <div className="suggestions-count-label">
-          Всего предложений: <strong>{sorted.length}</strong>
+        <div className="nav-tabs sub-tabs" role="tablist" aria-label="Категория предложений">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={categoryFilter === 'all'}
+            className={`nav-tab ${categoryFilter === 'all' ? 'is-active' : ''}`}
+            onClick={() => setCategoryFilter('all')}
+          >
+            Все ({filterCounts.all})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={categoryFilter === 'twitch'}
+            className={`nav-tab ${categoryFilter === 'twitch' ? 'is-active' : ''}`}
+            onClick={() => setCategoryFilter('twitch')}
+          >
+            Игры ({filterCounts.twitch})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={categoryFilter === 'kinopoisk'}
+            className={`nav-tab ${categoryFilter === 'kinopoisk' ? 'is-active' : ''}`}
+            onClick={() => setCategoryFilter('kinopoisk')}
+          >
+            Фильмы ({filterCounts.kinopoisk})
+          </button>
         </div>
 
         {isAdmin && (
@@ -465,16 +515,24 @@ export function SuggestionsTab({
         )}
       </div>
 
-      {sorted.length === 0 ? (
+      {loading && suggestions.length === 0 ? (
+        <PixelLoader label="Загрузка предложки..." />
+      ) : filtered.length === 0 ? (
         <div className="panel empty-state">
-          Пока нет предложений.{' '}
-          {twitchUser
-            ? 'Нажмите «+ Предложить», чтобы добавить первое!'
-            : 'Войдите через Twitch, чтобы предложить первую игру или фильм.'}
+          {sorted.length === 0 ? (
+            <>
+              Пока нет предложений.{' '}
+              {twitchUser
+                ? 'Нажмите «+ Предложить», чтобы добавить первое!'
+                : 'Войдите через Twitch, чтобы предложить первую игру или фильм.'}
+            </>
+          ) : (
+            'В этой категории пока нет предложений.'
+          )}
         </div>
       ) : (
         <div className="games-grid">
-          {sorted.map((item) => {
+          {filtered.map((item) => {
             const isMine = isOwnSuggestion(item);
             const myVote = myVotes[item.id] || 0;
             const isBusy = votingId === item.id;

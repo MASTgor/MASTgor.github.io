@@ -69,17 +69,6 @@ export interface StreamsHistoryData {
   streams: StreamRecord[];
 }
 
-export interface NewsItem {
-  id: string;
-  date: string;
-  title: string;
-  text: string;
-}
-
-export interface NewsData {
-  news: NewsItem[];
-}
-
 export interface FaqItem {
   q: string;
   a: string;

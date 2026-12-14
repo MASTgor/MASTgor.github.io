@@ -45,17 +45,7 @@ create table if not exists public.streams (
   created_at timestamptz not null default now()
 );
 
--- 4. Новости
-create table if not exists public.news (
-  id text primary key,
-  date text not null,
-  title text not null,
-  text text not null,
-  sort_order integer not null default 0,
-  created_at timestamptz not null default now()
-);
-
--- 5. FAQ
+-- 4. FAQ
 create table if not exists public.faq (
   id bigserial primary key,
   q text not null,
@@ -68,7 +58,6 @@ create table if not exists public.faq (
 alter table public.games enable row level security;
 alter table public.calendar_events enable row level security;
 alter table public.streams enable row level security;
-alter table public.news enable row level security;
 alter table public.faq enable row level security;
 
 -- Разрешаем всем только ЧТЕНИЕ (SELECT) через публичный ключ
@@ -81,9 +70,6 @@ create policy "Public read calendar_events" on public.calendar_events for select
 
 drop policy if exists "Public read streams" on public.streams;
 create policy "Public read streams" on public.streams for select using (true);
-
-drop policy if exists "Public read news" on public.news;
-create policy "Public read news" on public.news for select using (true);
 
 drop policy if exists "Public read faq" on public.faq;
 create policy "Public read faq" on public.faq for select using (true);

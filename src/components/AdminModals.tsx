@@ -4,7 +4,6 @@ import type {
   GameItem,
   GameSource,
   GameStatus,
-  NewsItem,
   StreamRecord,
   SuggestionSource,
 } from '../types';
@@ -417,96 +416,6 @@ export function StreamEditorModal({
               className="admin-input"
               value={draft.image || ''}
               onChange={(e) => setDraft({ ...draft, image: e.target.value })}
-            />
-          </label>
-        </div>
-
-        <div className="admin-modal-footer">
-          {!isNew && onDelete ? (
-            <button type="button" className="btn btn-sm btn-danger" onClick={onDelete}>
-              Удалить
-            </button>
-          ) : (
-            <span />
-          )}
-          <button type="submit" className="btn btn-sm btn-primary">
-            Сохранить
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-interface NewsEditorModalProps {
-  item: NewsItem | null;
-  isNew: boolean;
-  onClose: () => void;
-  onSave: (item: NewsItem) => void;
-  onDelete?: () => void;
-}
-
-export function NewsEditorModal({
-  item,
-  isNew,
-  onClose,
-  onSave,
-  onDelete,
-}: NewsEditorModalProps) {
-  const [draft, setDraft] = useState<NewsItem>(
-    () =>
-      item || {
-        id: `news_${Date.now()}`,
-        date: new Date().toISOString().slice(0, 10),
-        title: '',
-        text: '',
-      },
-  );
-
-  return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
-      <form
-        className="panel modal-panel"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!draft.title.trim()) return;
-          onSave(draft);
-        }}
-      >
-        <div className="panel-header">
-          <h2 className="panel-title">{isNew ? 'Добавить новость' : 'Редактировать новость'}</h2>
-          <button type="button" className="btn btn-sm" onClick={onClose}>
-            ×
-          </button>
-        </div>
-
-        <div className="admin-form-grid">
-          <label className="admin-field">
-            <span>Заголовок *</span>
-            <input
-              className="admin-input"
-              required
-              value={draft.title}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            />
-          </label>
-          <label className="admin-field">
-            <span>Дата</span>
-            <input
-              type="date"
-              className="admin-input"
-              value={draft.date}
-              onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-            />
-          </label>
-          <label className="admin-field admin-col-2">
-            <span>Текст</span>
-            <textarea
-              rows={3}
-              className="admin-input"
-              value={draft.text}
-              onChange={(e) => setDraft({ ...draft, text: e.target.value })}
             />
           </label>
         </div>

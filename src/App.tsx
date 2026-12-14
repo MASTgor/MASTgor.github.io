@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarTab } from './components/CalendarTab';
 import { GamesTab } from './components/GamesTab';
 import { HomeTab } from './components/HomeTab';
@@ -7,7 +7,6 @@ import type { SuggestionDraft } from './components/AdminModals';
 import type {
   CalendarData,
   FaqItem,
-  NewsItem,
   StreamRecord,
   StreamsHistoryData,
   SuggestionItem,
@@ -21,7 +20,6 @@ import {
   fetchCalendarDataFromDb,
   fetchFaqFromDb,
   fetchMySuggestionVotes,
-  fetchNewsFromDb,
   fetchStreamsFromDb,
   fetchSuggestionsFromDb,
   signInWithTwitch,
@@ -55,14 +53,15 @@ export function App() {
   const [focusDateKey, setFocusDateKey] = useState<string | null>(null);
   const [calendarData, setCalendarData] = useState<CalendarData>({ games: [], calendar: {} });
   const [streamsData, setStreamsData] = useState<StreamsHistoryData>({ streams: [] });
-  const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [faqList, setFaqList] = useState<FaqItem[]>([]);
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
   const [liveState, setLiveState] = useState<TwitchLiveState>({ status: 'loading' });
   const [twitchUser, setTwitchUser] = useState<TwitchAuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [myVotes, setMyVotes] = useState<Record<number, -1 | 1>>({});
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
+  const realtimeTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((text: string, isError = false) => {
     setToast({ text, isError });
@@ -70,31 +69,62 @@ export function App() {
   }, []);
 
   const loadAllData = useCallback(() => {
-    fetchCalendarDataFromDb()
-      .then((data) => setCalendarData(data))
-      .catch(() => {});
-
-    fetchStreamsFromDb()
-      .then((data) => setStreamsData(data))
-      .catch(() => {});
-
-    fetchNewsFromDb()
-      .then((data) => setNewsList(data))
-      .catch(() => {});
-
-    fetchFaqFromDb()
-      .then((data) => setFaqList(data))
-      .catch(() => {});
-
-    fetchSuggestionsFromDb()
-      .then((data) => setSuggestions(data))
-      .catch(() => {});
+    return Promise.allSettled([
+      fetchCalendarDataFromDb().then((data) => setCalendarData(data)),
+      fetchStreamsFromDb().then((data) => setStreamsData(data)),
+      fetchFaqFromDb().then((data) => setFaqList(data)),
+      fetchSuggestionsFromDb().then((data) => setSuggestions(data)),
+    ]).finally(() => {
+      setDataLoading(false);
+    });
   }, []);
 
   useEffect(() => {
-    loadAllData();
+    void loadAllData();
     fetchTwitchLiveStatus('mastgor').then(setLiveState);
   }, [loadAllData]);
+
+  // Live-обновление предложки и голосов через Supabase Realtime
+  useEffect(() => {
+    const scheduleRefresh = () => {
+      if (realtimeTimerRef.current !== null) {
+        window.clearTimeout(realtimeTimerRef.current);
+      }
+      realtimeTimerRef.current = window.setTimeout(() => {
+        realtimeTimerRef.current = null;
+        fetchSuggestionsFromDb()
+          .then((data) => setSuggestions(data))
+          .catch(() => {});
+        if (twitchUser) {
+          fetchMySuggestionVotes([twitchUser.id, twitchUser.authUid])
+            .then((votes) => setMyVotes(votes))
+            .catch(() => {});
+        }
+      }, 250);
+    };
+
+    const channel = supabase
+      .channel('suggestions-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'suggestions' },
+        scheduleRefresh,
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'suggestion_votes' },
+        scheduleRefresh,
+      )
+      .subscribe();
+
+    return () => {
+      if (realtimeTimerRef.current !== null) {
+        window.clearTimeout(realtimeTimerRef.current);
+        realtimeTimerRef.current = null;
+      }
+      void supabase.removeChannel(channel);
+    };
+  }, [twitchUser]);
 
   useEffect(() => {
     let active = true;
@@ -169,7 +199,7 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const saveKind = async (kind: 'calendar' | 'streams' | 'news' | 'faq', payload: unknown, msg: string) => {
+  const saveKind = async (kind: 'calendar' | 'streams' | 'faq', payload: unknown, msg: string) => {
     const res = await fetch(`/api/save/${kind}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -192,11 +222,6 @@ export function App() {
     const next = { streams: nextStreams };
     setStreamsData(next);
     await saveKind('streams', next, 'Стримы сохранены');
-  };
-
-  const handleSaveNews = async (nextNews: NewsItem[]) => {
-    setNewsList(nextNews);
-    await saveKind('news', { news: nextNews }, 'Новости сохранены');
   };
 
   const handleSaveFaq = async (nextFaq: FaqItem[]) => {
@@ -427,11 +452,10 @@ export function App() {
             games={calendarData.games}
             streams={streamsData.streams}
             calendar={calendarData.calendar}
-            news={newsList}
             faq={faqList}
+            loading={dataLoading}
             liveState={liveState}
             isAdmin={IS_ADMIN}
-            onSaveNews={handleSaveNews}
             onSaveFaq={handleSaveFaq}
             onOpenDate={openCalendarDate}
           />
@@ -441,6 +465,7 @@ export function App() {
             games={calendarData.games}
             streams={streamsData.streams}
             calendar={calendarData.calendar}
+            loading={dataLoading}
             isAdmin={IS_ADMIN}
             onSaveGames={(nextGames) =>
               handleSaveCalendar({ ...calendarData, games: nextGames })
@@ -450,6 +475,7 @@ export function App() {
         {activeTab === 'suggestions' && (
           <SuggestionsTab
             suggestions={suggestions}
+            loading={dataLoading}
             isAdmin={IS_ADMIN}
             twitchUser={twitchUser}
             authLoading={authLoading}

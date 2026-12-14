@@ -3,11 +3,15 @@ import type { GameItem, GameStatus, PlannedStream, StreamRecord } from '../types
 import { findNextStreamDate, formatDateRu } from '../utils/format';
 import { GameEditorModal } from './AdminModals';
 import { GameDetailsModal } from './GameDetailsModal';
+import { PixelLoader } from './PixelLoader';
+
+type SourceFilter = 'all' | 'twitch' | 'kinopoisk';
 
 interface GamesTabProps {
   games: GameItem[];
   streams: StreamRecord[];
   calendar: Record<string, PlannedStream[] | PlannedStream | string>;
+  loading?: boolean;
   isAdmin?: boolean;
   onSaveGames?: (next: GameItem[]) => void;
 }
@@ -28,10 +32,12 @@ export function GamesTab({
   games,
   streams,
   calendar,
+  loading = false,
   isAdmin = false,
   onSaveGames,
 }: GamesTabProps) {
   const [activeStatus, setActiveStatus] = useState<GameStatus>('inprogress');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState<GameItem | null>(null);
   const [editingGame, setEditingGame] = useState<{ item: GameItem | null; isNew: boolean } | null>(
@@ -42,13 +48,14 @@ export function GamesTab({
     const q = searchQuery.trim().toLowerCase();
     return games.filter((g) => {
       if (g.status !== activeStatus) return false;
+      if (sourceFilter !== 'all' && g.source !== sourceFilter) return false;
       if (!q) return true;
       return (
         g.name.toLowerCase().includes(q) ||
         (g.checkpoint && g.checkpoint.toLowerCase().includes(q))
       );
     });
-  }, [games, activeStatus, searchQuery]);
+  }, [games, activeStatus, sourceFilter, searchQuery]);
 
   return (
     <div className="page-stack">
@@ -72,6 +79,35 @@ export function GamesTab({
         </div>
 
         <div className="admin-toolbar-right">
+          <div className="nav-tabs sub-tabs source-filter-tabs" role="tablist" aria-label="Тип">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceFilter === 'all'}
+              className={`nav-tab ${sourceFilter === 'all' ? 'is-active' : ''}`}
+              onClick={() => setSourceFilter('all')}
+            >
+              Все
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceFilter === 'twitch'}
+              className={`nav-tab ${sourceFilter === 'twitch' ? 'is-active' : ''}`}
+              onClick={() => setSourceFilter('twitch')}
+            >
+              Игры
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceFilter === 'kinopoisk'}
+              className={`nav-tab ${sourceFilter === 'kinopoisk' ? 'is-active' : ''}`}
+              onClick={() => setSourceFilter('kinopoisk')}
+            >
+              Фильмы
+            </button>
+          </div>
           <input
             type="text"
             className="search-input games-search-input"
@@ -91,7 +127,9 @@ export function GamesTab({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading && games.length === 0 ? (
+        <PixelLoader label="Загрузка списка..." />
+      ) : filtered.length === 0 ? (
         <div className="empty-box">В разделе «{STATUS_LABELS[activeStatus]}» пока пусто.</div>
       ) : (
         <div className="games-grid">

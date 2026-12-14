@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import type {
   FaqItem,
   GameItem,
-  NewsItem,
   PlannedStream,
   StreamRecord,
   TwitchLiveState,
@@ -17,66 +16,61 @@ import {
   parseStreamTitle,
   toDateKey,
 } from '../utils/format';
-import { FaqEditorModal, NewsEditorModal } from './AdminModals';
+import { FaqEditorModal } from './AdminModals';
 import { GameDetailsModal } from './GameDetailsModal';
+import { PixelLoader } from './PixelLoader';
 import { SnakeWidget } from './SnakeWidget';
 
 interface HomeTabProps {
   games: GameItem[];
   streams: StreamRecord[];
   calendar: Record<string, PlannedStream[] | PlannedStream | string>;
-  news: NewsItem[];
   faq: FaqItem[];
+  loading?: boolean;
   liveState: TwitchLiveState;
   isAdmin?: boolean;
-  onSaveNews?: (next: NewsItem[]) => void;
   onSaveFaq?: (next: FaqItem[]) => void;
   onOpenDate?: (dateKey: string) => void;
 }
-
-const NEWS_PAGE_SIZE = 3;
 
 export function HomeTab({
   games,
   streams,
   calendar,
-  news,
   faq,
+  loading = false,
   liveState,
   isAdmin = false,
-  onSaveNews,
   onSaveFaq,
   onOpenDate,
 }: HomeTabProps) {
   const [previewError, setPreviewError] = useState(false);
-  const [newsPage, setNewsPage] = useState(1);
   const [selectedGame, setSelectedGame] = useState<GameItem | null>(null);
-  const [editingNews, setEditingNews] = useState<{ item: NewsItem | null; isNew: boolean } | null>(
-    null,
-  );
   const [editingFaq, setEditingFaq] = useState<{
     item: FaqItem | null;
     idx: number;
     isNew: boolean;
   } | null>(null);
 
-  const inProgress = games.filter((g) => g.status === 'inprogress');
-  const latestStream = streams.length > 0 ? [...streams].sort((a, b) => b.start - a.start)[0] : null;
-
-  const upcomingEntries = Object.entries(calendar)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(0, 3);
-
-  const sortedNews = useMemo(
-    () => [...news].sort((a, b) => b.date.localeCompare(a.date)),
-    [news],
+  const inProgress = useMemo(() => games.filter((g) => g.status === 'inprogress'), [games]);
+  const latestStream = useMemo(
+    () => (streams.length > 0 ? [...streams].sort((a, b) => b.start - a.start)[0] : null),
+    [streams],
   );
-  const newsTotalPages = Math.max(1, Math.ceil(sortedNews.length / NEWS_PAGE_SIZE));
-  const safeNewsPage = Math.min(newsPage, newsTotalPages);
-  const pagedNews = useMemo(() => {
-    const start = (safeNewsPage - 1) * NEWS_PAGE_SIZE;
-    return sortedNews.slice(start, start + NEWS_PAGE_SIZE);
-  }, [sortedNews, safeNewsPage]);
+
+  // Только 1 ближайший запланированный день (>= сегодня)
+  const nearestPlannedDay = useMemo(() => {
+    const todayKey = toDateKey(Date.now());
+    const upcoming = Object.entries(calendar)
+      .filter(([dateKey, raw]) => dateKey >= todayKey && normalizePlannedEntries(raw).length > 0)
+      .sort(([a], [b]) => a.localeCompare(b));
+    if (upcoming.length === 0) return null;
+    const [dateKey, raw] = upcoming[0];
+    return {
+      dateKey,
+      entries: normalizePlannedEntries(raw),
+    };
+  }, [calendar]);
 
   const matchGameInTitle = (gameName?: string, streamTitle?: string): GameItem | undefined => {
     if (!streamTitle) return undefined;
@@ -104,6 +98,8 @@ export function HomeTab({
     liveState.status === 'live'
       ? 'https://static-cdn.jtvnw.net/previews-ttv/live_user_mastgor-640x360.jpg'
       : null;
+
+  const isInitialEmptyLoading = loading && streams.length === 0 && games.length === 0;
 
   return (
     <div className="page-stack">
@@ -180,86 +176,207 @@ export function HomeTab({
         )}
       </section>
 
-      <div className="home-grid">
-        <div className="home-col">
-          <section className="panel">
-            <div className="panel-header">
-              <h2 className="panel-title">Прошлый стрим</h2>
-            </div>
-            {latestStream ? (() => {
-              const parsed = parseStreamTitle(latestStream.title);
-              const streamDateKey = toDateKey(latestStream.start);
-              const matchedShow = matchGameInTitle(latestStream.game, latestStream.title);
-              const matchedGame =
-                matchedShow ||
-                games.find((g) => g.name.toLowerCase() === latestStream.game.toLowerCase());
-              const cover = matchedShow?.image || latestStream.image || matchedGame?.image;
-              const isShow =
-                matchedShow?.source === 'kinopoisk' ||
-                matchedGame?.source === 'kinopoisk' ||
-                latestStream.game.toLowerCase() === 'just chatting';
-              const displayCategory = matchedShow
-                ? `${latestStream.game} • ${matchedShow.name}`
-                : latestStream.game;
+      {isInitialEmptyLoading ? (
+        <PixelLoader label="Загрузка данных..." />
+      ) : (
+        <>
+          <div className="home-top-row">
+            <section className="panel home-panel home-panel-past">
+              <div className="panel-header">
+                <h2 className="panel-title home-title-accent home-accent-past">Прошлый стрим</h2>
+                {latestStream && (
+                  <span className="home-date-pill">{formatDateRu(toDateKey(latestStream.start))}</span>
+                )}
+              </div>
+              {latestStream ? (() => {
+                const parsed = parseStreamTitle(latestStream.title);
+                const streamDateKey = toDateKey(latestStream.start);
+                const matchedShow = matchGameInTitle(latestStream.game, latestStream.title);
+                const matchedGame =
+                  matchedShow ||
+                  games.find((g) => g.name.toLowerCase() === latestStream.game.toLowerCase());
+                const cover = matchedShow?.image || latestStream.image || matchedGame?.image;
+                const isShow =
+                  matchedShow?.source === 'kinopoisk' ||
+                  matchedGame?.source === 'kinopoisk' ||
+                  latestStream.game.toLowerCase() === 'just chatting';
+                const displayCategory = matchedShow
+                  ? `${latestStream.game} • ${matchedShow.name}`
+                  : latestStream.game;
 
-              return (
+                return (
+                  <article
+                    className="mini-card home-stretch-card is-clickable"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onOpenDate?.(streamDateKey)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenDate?.(streamDateKey);
+                      }
+                    }}
+                  >
+                    {cover && (
+                      <img
+                        src={cover}
+                        alt={displayCategory}
+                        className="mini-cover"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="mini-content">
+                      <div className="mini-head">
+                        <span className="mini-title">{displayCategory}</span>
+                        <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
+                          {isShow ? 'Просмотр' : 'Игра'}
+                        </span>
+                      </div>
+                      {parsed.tags.length > 0 && (
+                        <div className="stream-tags">
+                          {parsed.tags.map((tag, idx) => (
+                            <span key={`${tag}-${idx}`} className="tag-badge">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="last-stream-title">{parsed.cleanTitle}</div>
+                      <div className="mini-meta">
+                        <span>{formatDateTimeRu(latestStream.start)}</span>
+                        <span>Длительность: {formatDuration(latestStream.start, latestStream.end)}</span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })() : (
+                <p className="muted">История стримов пока пуста.</p>
+              )}
+            </section>
+
+            <section className="panel home-panel home-panel-next">
+              <div className="panel-header">
+                <h2 className="panel-title home-title-accent home-accent-next">Ближайший стрим</h2>
+                {nearestPlannedDay && (
+                  <span className="home-date-pill is-next">
+                    {formatDateRu(nearestPlannedDay.dateKey)}
+                  </span>
+                )}
+              </div>
+
+              {!nearestPlannedDay ? (
+                <div className="mini-card home-stretch-card home-empty-card">
+                  <p className="muted">
+                    На ближайшие дни расписание пока не задано — список планов есть во вкладке «Игры и просмотр».
+                  </p>
+                </div>
+              ) : nearestPlannedDay.entries.length === 1 ? (() => {
+                const entry = nearestPlannedDay.entries[0];
+                const matchedGame = findGameForPlan(entry);
+                const cover = entry.image || matchedGame?.image;
+                const source = entry.source || matchedGame?.source || 'twitch';
+                const isShow = source === 'kinopoisk';
+                return (
+                  <article
+                    className="mini-card home-stretch-card is-clickable"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenDate?.(nearestPlannedDay.dateKey);
+                      }
+                    }}
+                  >
+                    {cover && (
+                      <img
+                        src={cover}
+                        alt={entry.title || ''}
+                        className="mini-cover"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="mini-content">
+                      <div className="mini-head">
+                        <span className="mini-title">{entry.title}</span>
+                        <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
+                          {isShow ? 'Просмотр' : 'Игра'}
+                        </span>
+                      </div>
+                      {entry.note && <div className="checkpoint-box">{entry.note}</div>}
+                      <div className="mini-meta">
+                        <span className="next-stream-note">
+                          Дата: <strong>{formatDateRu(nearestPlannedDay.dateKey)}</strong>
+                        </span>
+                        {entry.time && <span>Время: {entry.time}</span>}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })() : (
                 <article
-                  className="mini-card is-clickable"
+                  className="mini-card home-stretch-card upcoming-day-card is-clickable"
                   role="button"
                   tabIndex={0}
-                  onClick={() => onOpenDate?.(streamDateKey)}
+                  onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      onOpenDate?.(streamDateKey);
+                      onOpenDate?.(nearestPlannedDay.dateKey);
                     }
                   }}
                 >
-                  {cover && (
-                    <img
-                      src={cover}
-                      alt={displayCategory}
-                      className="mini-cover"
-                      loading="lazy"
-                    />
-                  )}
-                  <div className="mini-content">
-                    <div className="mini-head">
-                      <span className="mini-title">{displayCategory}</span>
-                      <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
-                        {isShow ? 'Просмотр' : 'Игра'}
-                      </span>
-                    </div>
-                    {parsed.tags.length > 0 && (
-                      <div className="stream-tags">
-                        {parsed.tags.map((tag, idx) => (
-                          <span key={`${tag}-${idx}`} className="tag-badge">
-                            {tag}
-                          </span>
-                        ))}
+                  {nearestPlannedDay.entries.map((entry, idx) => {
+                    const matchedGame = findGameForPlan(entry);
+                    const cover = entry.image || matchedGame?.image;
+                    const source = entry.source || matchedGame?.source || 'twitch';
+                    const isShow = source === 'kinopoisk';
+                    return (
+                      <div key={`${nearestPlannedDay.dateKey}-${idx}`} className="upcoming-day-row">
+                        {cover && (
+                          <img
+                            src={cover}
+                            alt={entry.title || ''}
+                            className="upcoming-day-cover"
+                            loading="lazy"
+                          />
+                        )}
+                        <div className="upcoming-day-info">
+                          <div className="mini-head">
+                            <span className="mini-title">{entry.title}</span>
+                            <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
+                              {isShow ? 'Просмотр' : 'Игра'}
+                            </span>
+                          </div>
+                          {(entry.time || entry.note) && (
+                            <div className="upcoming-day-sub">
+                              {entry.time && <span className="next-stream-note">{entry.time}</span>}
+                              {entry.note && <span className="upcoming-day-note">{entry.note}</span>}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
-                    <div className="last-stream-title">{parsed.cleanTitle}</div>
-                    <div className="mini-meta">
-                      <span>{formatDateTimeRu(latestStream.start)}</span>
-                      <span>Длительность: {formatDuration(latestStream.start, latestStream.end)}</span>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </article>
-              );
-            })() : (
-              <p className="muted">История стримов пока пуста.</p>
-            )}
-          </section>
+              )}
+            </section>
+          </div>
 
-          <section className="panel">
+          <section className="panel home-panel-active">
             <div className="panel-header">
-              <h2 className="panel-title">Сейчас проходим и смотрим</h2>
+              <h2 className="panel-title home-title-accent home-accent-active">
+                Сейчас проходим и смотрим
+              </h2>
+              {inProgress.length > 0 && (
+                <span className="home-date-pill">{inProgress.length}</span>
+              )}
             </div>
             {inProgress.length === 0 ? (
               <p className="muted">Пока нет активных игр или позиций для просмотра.</p>
             ) : (
-              <div className="mini-list">
+              <div className="home-inprogress-grid">
                 {inProgress.map((item) => {
                   const nextDate = findNextStreamDate(item, calendar);
                   return (
@@ -283,7 +400,9 @@ export function HomeTab({
                             {item.name}
                             {item.year ?? ''}
                           </span>
-                          <span className={`badge ${item.source === 'twitch' ? 'badge-game' : 'badge-show'}`}>
+                          <span
+                            className={`badge ${item.source === 'twitch' ? 'badge-game' : 'badge-show'}`}
+                          >
                             {item.source === 'twitch' ? 'Игра' : 'Просмотр'}
                           </span>
                         </div>
@@ -324,139 +443,8 @@ export function HomeTab({
               </div>
             )}
           </section>
-        </div>
-
-        <div className="home-col">
-          <section className="panel">
-            <div className="panel-header">
-              <h2 className="panel-title">Запланировано</h2>
-            </div>
-            {upcomingEntries.length === 0 ? (
-              <p className="muted">
-                Расписание на ближайшие дни пока не заполнено — список есть во вкладке «Игры и просмотр».
-              </p>
-            ) : (
-              <div className="mini-list">
-                {upcomingEntries.map(([dateKey, raw]) => {
-                  const items = normalizePlannedEntries(raw);
-                  return items.map((entry, idx) => {
-                    const matchedGame = findGameForPlan(entry);
-                    const cover = entry.image || matchedGame?.image;
-                    const source = entry.source || matchedGame?.source || 'twitch';
-                    const isShow = source === 'kinopoisk';
-                    return (
-                      <article
-                        key={`${dateKey}-${idx}`}
-                        className="mini-card is-clickable"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => onOpenDate?.(dateKey)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onOpenDate?.(dateKey);
-                          }
-                        }}
-                      >
-                        {cover && (
-                          <img
-                            src={cover}
-                            alt={entry.title || ''}
-                            className="mini-cover"
-                            loading="lazy"
-                          />
-                        )}
-                        <div className="mini-content">
-                          <div className="mini-head">
-                            <span className="mini-title">{entry.title}</span>
-                            <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
-                              {isShow ? 'Просмотр' : 'Игра'}
-                            </span>
-                          </div>
-                          {entry.note && <div className="checkpoint-box">{entry.note}</div>}
-                          <div className="mini-meta">
-                            <span className="next-stream-note">
-                              Запланировано: <strong>{formatDateRu(dateKey)}</strong>
-                            </span>
-                            {entry.time && <span>Время: {entry.time}</span>}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  });
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="panel">
-            <div className="panel-header">
-              <h2 className="panel-title">Новости</h2>
-              {isAdmin && (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  onClick={() => setEditingNews({ item: null, isNew: true })}
-                >
-                  + Добавить
-                </button>
-              )}
-            </div>
-            {pagedNews.length === 0 ? (
-              <p className="muted">Новостей пока нет.</p>
-            ) : (
-              <>
-                <div className="news-list">
-                  {pagedNews.map((item) => (
-                    <article key={item.id} className="news-item">
-                      <div className="news-head">
-                        <strong>{item.title}</strong>
-                        <div className="admin-inline-actions">
-                          <span className="news-date">{formatDateRu(item.date)}</span>
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              className="btn btn-sm admin-edit-btn"
-                              title="Редактировать"
-                              onClick={() => setEditingNews({ item, isNew: false })}
-                            >
-                              ✎
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      <p>{item.text}</p>
-                    </article>
-                  ))}
-                </div>
-                {newsTotalPages > 1 && (
-                  <div className="pagination-bar news-pagination">
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={safeNewsPage <= 1}
-                      onClick={() => setNewsPage((p) => Math.max(1, p - 1))}
-                    >
-                      ←
-                    </button>
-                    <span className="news-page-info">
-                      {safeNewsPage} / {newsTotalPages}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={safeNewsPage >= newsTotalPages}
-                      onClick={() => setNewsPage((p) => Math.min(newsTotalPages, p + 1))}
-                    >
-                      →
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-        </div>
-      </div>
+        </>
+      )}
 
       {(faq.length > 0 || isAdmin) && (
         <>
@@ -468,39 +456,39 @@ export function HomeTab({
             })}
           </div>
           <section className="panel">
-          <div className="panel-header">
-            <h2 className="panel-title">Мини-FAQ</h2>
-            {isAdmin && (
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => setEditingFaq({ item: null, idx: -1, isNew: true })}
-              >
-                + Добавить
-              </button>
-            )}
-          </div>
-          <div className="faq-grid">
-            {faq.map((item, idx) => (
-              <article key={idx} className="faq-card">
-                <div className="admin-faq-head">
-                  <h3 className="faq-q">{item.q}</h3>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      className="btn btn-sm admin-edit-btn"
-                      title="Редактировать"
-                      onClick={() => setEditingFaq({ item, idx, isNew: false })}
-                    >
-                      ✎
-                    </button>
-                  )}
-                </div>
-                <p className="faq-a">{item.a}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+            <div className="panel-header">
+              <h2 className="panel-title">Мини-FAQ</h2>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => setEditingFaq({ item: null, idx: -1, isNew: true })}
+                >
+                  + Добавить
+                </button>
+              )}
+            </div>
+            <div className="faq-grid">
+              {faq.map((item, idx) => (
+                <article key={idx} className="faq-card">
+                  <div className="admin-faq-head">
+                    <h3 className="faq-q">{item.q}</h3>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="btn btn-sm admin-edit-btn"
+                        title="Редактировать"
+                        onClick={() => setEditingFaq({ item, idx, isNew: false })}
+                      >
+                        ✎
+                      </button>
+                    )}
+                  </div>
+                  <p className="faq-a">{item.a}</p>
+                </article>
+              ))}
+            </div>
+          </section>
         </>
       )}
 
@@ -510,31 +498,6 @@ export function HomeTab({
           streams={streams}
           calendar={calendar}
           onClose={() => setSelectedGame(null)}
-        />
-      )}
-
-      {isAdmin && editingNews && (
-        <NewsEditorModal
-          item={editingNews.item}
-          isNew={editingNews.isNew}
-          onClose={() => setEditingNews(null)}
-          onSave={(saved) => {
-            if (!onSaveNews) return;
-            const next = editingNews.isNew
-              ? [saved, ...news]
-              : news.map((n) => (n.id === saved.id ? saved : n));
-            onSaveNews(next);
-            setEditingNews(null);
-          }}
-          onDelete={
-            editingNews.item
-              ? () => {
-                  if (!onSaveNews || !editingNews.item) return;
-                  onSaveNews(news.filter((n) => n.id !== editingNews.item!.id));
-                  setEditingNews(null);
-                }
-              : undefined
-          }
         />
       )}
 

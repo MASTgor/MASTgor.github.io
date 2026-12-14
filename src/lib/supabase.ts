@@ -5,7 +5,6 @@ import type {
   GameItem,
   GameSource,
   GameStatus,
-  NewsItem,
   PlannedStream,
   StreamRecord,
   StreamsHistoryData,
@@ -121,13 +120,6 @@ interface StreamRow {
   suggested_by: string | null;
 }
 
-interface NewsRow {
-  id: string;
-  date: string;
-  title: string;
-  text: string;
-}
-
 interface FaqRow {
   q: string;
   a: string;
@@ -218,16 +210,6 @@ export async function fetchStreamsFromDb(): Promise<StreamsHistoryData> {
   }));
 
   return { streams };
-}
-
-export async function fetchNewsFromDb(): Promise<NewsItem[]> {
-  const { data, error } = await supabase
-    .from('news')
-    .select('id, date, title, text')
-    .order('sort_order', { ascending: true });
-
-  if (error) throw error;
-  return (data || []) as NewsRow[];
 }
 
 export async function fetchFaqFromDb(): Promise<FaqItem[]> {
