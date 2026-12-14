@@ -4,6 +4,5 @@ dist
 *.local
 .env
 .env.*
-TODO.md
 scripts/
 admin/

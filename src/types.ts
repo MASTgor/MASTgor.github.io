@@ -91,3 +91,10 @@ export interface TwitchLiveState {
   status: 'loading' | 'live' | 'offline';
   uptimeText?: string;
 }
+
+export interface TwitchAuthUser {
+  id: string;
+  authUid: string;
+  name: string;
+  avatarUrl?: string;
+}

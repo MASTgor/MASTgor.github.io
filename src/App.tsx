@@ -12,14 +12,24 @@ import type {
   StreamsHistoryData,
   SuggestionItem,
   TabId,
+  TwitchAuthUser,
   TwitchLiveState,
 } from './types';
 import {
+  deleteMySuggestion,
+  extractTwitchUser,
   fetchCalendarDataFromDb,
   fetchFaqFromDb,
+  fetchMySuggestionVotes,
   fetchNewsFromDb,
   fetchStreamsFromDb,
   fetchSuggestionsFromDb,
+  signInWithTwitch,
+  signOutTwitch,
+  submitMySuggestion,
+  supabase,
+  voteMySuggestion,
+  type ViewerSuggestionInput,
 } from './lib/supabase';
 import { fetchTwitchLiveStatus } from './utils/format';
 
@@ -49,6 +59,9 @@ export function App() {
   const [faqList, setFaqList] = useState<FaqItem[]>([]);
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
   const [liveState, setLiveState] = useState<TwitchLiveState>({ status: 'loading' });
+  const [twitchUser, setTwitchUser] = useState<TwitchAuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [myVotes, setMyVotes] = useState<Record<number, -1 | 1>>({});
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const showToast = useCallback((text: string, isError = false) => {
@@ -82,6 +95,73 @@ export function App() {
     loadAllData();
     fetchTwitchLiveStatus('mastgor').then(setLiveState);
   }, [loadAllData]);
+
+  useEffect(() => {
+    let active = true;
+
+    const syncPostAuthTab = () => {
+      try {
+        const target = window.sessionStorage.getItem('mastgor_post_auth_tab');
+        if (target === 'suggestions') {
+          window.sessionStorage.removeItem('mastgor_post_auth_tab');
+          setActiveTab('suggestions');
+          if (window.location.search.includes('code=')) {
+            window.history.replaceState(null, '', `${window.location.pathname}#suggestions`);
+          } else if (window.location.hash !== '#suggestions') {
+            window.location.hash = 'suggestions';
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const user = extractTwitchUser(data.session?.user);
+        setTwitchUser(user);
+        setAuthLoading(false);
+        if (user) {
+          syncPostAuthTab();
+        }
+      })
+      .catch(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const user = extractTwitchUser(session?.user);
+      setTwitchUser(user);
+      setAuthLoading(false);
+      if (user) {
+        syncPostAuthTab();
+      }
+    });
+
+    return () => {
+      active = false;
+      authSub.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!twitchUser) {
+      setMyVotes({});
+      return;
+    }
+    let active = true;
+    fetchMySuggestionVotes([twitchUser.id, twitchUser.authUid])
+      .then((votes) => {
+        if (active) setMyVotes(votes);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [twitchUser]);
 
   useEffect(() => {
     const onHashChange = () => setActiveTab(getTabFromHash());
@@ -195,6 +275,82 @@ export function App() {
     await refreshSuggestions();
   };
 
+  const handleTwitchLogin = async () => {
+    try {
+      await signInWithTwitch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Ошибка входа через Twitch', true);
+    }
+  };
+
+  const handleTwitchLogout = async () => {
+    try {
+      await signOutTwitch();
+      setMyVotes({});
+      showToast('Вы вышли из аккаунта Twitch');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Ошибка выхода', true);
+    }
+  };
+
+  const handleViewerSubmitSuggestion = async (input: ViewerSuggestionInput) => {
+    try {
+      await submitMySuggestion(input);
+      await refreshSuggestions();
+      showToast('Предложение сохранено!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Не удалось отправить предложение', true);
+      throw err;
+    }
+  };
+
+  const handleViewerDeleteSuggestion = async () => {
+    try {
+      await deleteMySuggestion();
+      await refreshSuggestions();
+      showToast('Ваше предложение удалено');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Не удалось удалить предложение', true);
+    }
+  };
+
+  const handleViewerVoteSuggestion = async (suggestionId: number, vote: -1 | 0 | 1) => {
+    if (!twitchUser) {
+      showToast('Войдите через Twitch, чтобы голосовать', true);
+      return;
+    }
+    try {
+      const result = await voteMySuggestion(suggestionId, vote);
+      if (result) {
+        setSuggestions((prev) =>
+          prev.map((item) =>
+            item.id === suggestionId
+              ? {
+                  ...item,
+                  likesCount: result.likesCount,
+                  dislikesCount: result.dislikesCount,
+                  score: result.score,
+                }
+              : item,
+          ),
+        );
+        setMyVotes((prev) => {
+          const next = { ...prev };
+          if (result.myVote === 0) {
+            delete next[suggestionId];
+          } else {
+            next[suggestionId] = result.myVote;
+          }
+          return next;
+        });
+      } else {
+        await refreshSuggestions();
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Ошибка голосования', true);
+    }
+  };
+
   const handleSync = async () => {
     showToast('Синхронизация...');
     const res = await fetch('/api/sync', { method: 'POST' });
@@ -295,6 +451,14 @@ export function App() {
           <SuggestionsTab
             suggestions={suggestions}
             isAdmin={IS_ADMIN}
+            twitchUser={twitchUser}
+            authLoading={authLoading}
+            myVotes={myVotes}
+            onTwitchLogin={handleTwitchLogin}
+            onTwitchLogout={handleTwitchLogout}
+            onSubmitMySuggestion={handleViewerSubmitSuggestion}
+            onDeleteMySuggestion={handleViewerDeleteSuggestion}
+            onVoteMySuggestion={handleViewerVoteSuggestion}
             onAddSuggestion={handleAddSuggestion}
             onAcceptSuggestion={handleAcceptSuggestion}
             onDeleteSuggestion={handleDeleteSuggestion}

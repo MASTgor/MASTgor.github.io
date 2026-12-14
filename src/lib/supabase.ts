@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type User } from '@supabase/supabase-js';
 import type {
   CalendarData,
   FaqItem,
@@ -12,6 +12,7 @@ import type {
   SuggestionItem,
   SuggestionSource,
   SuggestionStatus,
+  TwitchAuthUser,
 } from '../types';
 
 const supabaseUrl =
@@ -24,8 +25,60 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: 'pkce',
   },
 });
+
+export function extractTwitchUser(user: User | null | undefined): TwitchAuthUser | null {
+  if (!user) return null;
+  const meta = (user.user_metadata || {}) as Record<string, unknown>;
+  const idCandidates = [meta.provider_id, meta.sub];
+  const rawTwitchId = idCandidates.find(
+    (v) => (typeof v === 'string' || typeof v === 'number') && String(v).trim().length > 0,
+  );
+  const nameCandidates = [
+    meta.preferred_username,
+    meta.nickname,
+    meta.name,
+    meta.full_name,
+    meta.user_name,
+  ];
+  const rawName = nameCandidates.find(
+    (v): v is string => typeof v === 'string' && v.trim().length > 0,
+  );
+  const avatarCandidates = [meta.avatar_url, meta.picture];
+  const rawAvatar = avatarCandidates.find(
+    (v): v is string => typeof v === 'string' && v.trim().length > 0,
+  );
+  return {
+    id: rawTwitchId !== undefined ? String(rawTwitchId).trim() : user.id,
+    authUid: user.id,
+    name: rawName ? rawName.trim() : 'Зритель',
+    ...(rawAvatar ? { avatarUrl: rawAvatar.trim() } : {}),
+  };
+}
+
+export async function signInWithTwitch(): Promise<void> {
+  try {
+    window.sessionStorage.setItem('mastgor_post_auth_tab', 'suggestions');
+  } catch {
+    // ignore storage errors
+  }
+  const redirectTo = `${window.location.origin}${window.location.pathname}`;
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'twitch',
+    options: {
+      redirectTo,
+    },
+  });
+  if (error) throw error;
+}
+
+export async function signOutTwitch(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
 
 interface GameRow {
   id: string;
@@ -211,4 +264,72 @@ export async function fetchSuggestionsFromDb(): Promise<SuggestionItem[]> {
     dislikesCount: Number(row.dislikes_count || 0),
     score: Number(row.score || 0),
   }));
+}
+
+export async function fetchMySuggestionVotes(
+  voterIds: string[],
+): Promise<Record<number, -1 | 1>> {
+  const uniqueIds = Array.from(new Set(voterIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return {};
+
+  const { data, error } = await supabase
+    .from('suggestion_votes')
+    .select('suggestion_id, vote')
+    .in('voter_id', uniqueIds);
+
+  if (error) throw error;
+  const map: Record<number, -1 | 1> = {};
+  for (const row of (data || []) as Array<{ suggestion_id: number; vote: number }>) {
+    if (row.vote === 1 || row.vote === -1) {
+      map[Number(row.suggestion_id)] = row.vote;
+    }
+  }
+  return map;
+}
+
+export interface ViewerSuggestionInput {
+  title: string;
+  source: GameSource;
+  externalId: string;
+  image: string;
+}
+
+export async function submitMySuggestion(input: ViewerSuggestionInput): Promise<void> {
+  const { error } = await supabase.rpc('submit_my_suggestion', {
+    p_title: input.title.trim(),
+    p_source: input.source,
+    p_external_id: input.externalId || null,
+    p_image: input.image || null,
+    p_note: null,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteMySuggestion(): Promise<void> {
+  const { error } = await supabase.rpc('delete_my_suggestion');
+  if (error) throw new Error(error.message);
+}
+
+export async function voteMySuggestion(
+  suggestionId: number,
+  vote: -1 | 0 | 1,
+): Promise<{
+  likesCount: number;
+  dislikesCount: number;
+  score: number;
+  myVote: -1 | 0 | 1;
+} | null> {
+  const { data, error } = await supabase.rpc('vote_my_suggestion', {
+    p_suggestion_id: suggestionId,
+    p_vote: vote,
+  });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
+  return {
+    likesCount: Number(row.likes_count || 0),
+    dislikesCount: Number(row.dislikes_count || 0),
+    score: Number(row.score || 0),
+    myVote: (Number(row.my_vote) === 1 ? 1 : Number(row.my_vote) === -1 ? -1 : 0) as -1 | 0 | 1,
+  };
 }
