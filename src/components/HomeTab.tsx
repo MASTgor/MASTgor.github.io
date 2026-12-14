@@ -315,17 +315,10 @@ export function HomeTab({
                   </article>
                 );
               })() : (
-                <article
-                  className="mini-card home-stretch-card upcoming-day-card is-clickable"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onOpenDate?.(nearestPlannedDay.dateKey);
-                    }
-                  }}
+                <div
+                  className={`upcoming-tiles-grid ${
+                    nearestPlannedDay.entries.length >= 3 ? 'is-three' : 'is-two'
+                  }`}
                 >
                   {nearestPlannedDay.entries.map((entry, idx) => {
                     const matchedGame = findGameForPlan(entry);
@@ -333,33 +326,38 @@ export function HomeTab({
                     const source = entry.source || matchedGame?.source || 'twitch';
                     const isShow = source === 'kinopoisk';
                     return (
-                      <div key={`${nearestPlannedDay.dateKey}-${idx}`} className="upcoming-day-row">
-                        {cover && (
+                      <article
+                        key={`${nearestPlannedDay.dateKey}-${idx}`}
+                        className="upcoming-tile is-clickable"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onOpenDate?.(nearestPlannedDay.dateKey);
+                          }
+                        }}
+                      >
+                        {cover ? (
                           <img
                             src={cover}
                             alt={entry.title || ''}
-                            className="upcoming-day-cover"
+                            className="upcoming-tile-cover"
                             loading="lazy"
                           />
+                        ) : (
+                          <div className="upcoming-tile-cover upcoming-tile-cover-empty">?</div>
                         )}
-                        <div className="upcoming-day-info">
-                          <div className="mini-head">
-                            <span className="mini-title">{entry.title}</span>
-                            <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
-                              {isShow ? 'Просмотр' : 'Игра'}
-                            </span>
-                          </div>
-                          {(entry.time || entry.note) && (
-                            <div className="upcoming-day-sub">
-                              {entry.time && <span className="next-stream-note">{entry.time}</span>}
-                              {entry.note && <span className="upcoming-day-note">{entry.note}</span>}
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                        <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
+                          {isShow ? 'Просмотр' : 'Игра'}
+                        </span>
+                        <div className="upcoming-tile-title">{entry.title}</div>
+                        {entry.time && <div className="upcoming-tile-time">{entry.time}</div>}
+                      </article>
                     );
                   })}
-                </article>
+                </div>
               )}
             </section>
           </div>
