@@ -74,7 +74,43 @@ export interface FaqItem {
   a: string;
 }
 
-export type TabId = 'home' | 'games' | 'calendar' | 'suggestions';
+export type TabId = 'home' | 'games' | 'calendar' | 'suggestions' | 'fishing';
+
+export interface FishingScoreEntry {
+  userId: string;
+  playerName: string;
+  avatarUrl?: string;
+  totalScore: number;
+  totalFish: number;
+  bestCatchScore: number;
+  bestCatchName?: string;
+  discoveredSpecies: string[];
+  updatedAt: string;
+}
+
+export interface FishingCatchEvent {
+  speciesId: string;
+  speciesName: string;
+  rarity: 'common' | 'uncommon' | 'rare' | 'legend';
+  sizeCm: number;
+  points: number;
+  perfect: boolean;
+  treasure: boolean;
+}
+
+export type AnglerPhase = 'idle' | 'charging' | 'waiting' | 'bite' | 'reeling';
+
+export interface PierPeerState {
+  clientId: string;
+  name: string;
+  avatarUrl?: string;
+  x: number;
+  phase: AnglerPhase;
+  bobberX?: number;
+  bobberY?: number;
+  lastCatchText?: string;
+  lastCatchAt?: number;
+}
 
 export interface TwitchLiveState {
   status: 'loading' | 'live' | 'offline';

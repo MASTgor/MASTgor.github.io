@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarTab } from './components/CalendarTab';
+import { FishingTab } from './components/FishingTab';
 import { GamesTab } from './components/GamesTab';
 import { HomeTab } from './components/HomeTab';
 import { SuggestionsTab } from './components/SuggestionsTab';
@@ -39,11 +40,18 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'games', label: 'Игры и просмотр' },
   { id: 'suggestions', label: 'Предложка' },
   { id: 'calendar', label: 'Календарь и стримы' },
+  { id: 'fishing', label: 'Рыбалка' },
 ];
 
 function getTabFromHash(): TabId {
   const hash = window.location.hash.replace('#', '').trim();
-  if (hash === 'games' || hash === 'calendar' || hash === 'suggestions' || hash === 'home') {
+  if (
+    hash === 'games' ||
+    hash === 'calendar' ||
+    hash === 'suggestions' ||
+    hash === 'fishing' ||
+    hash === 'home'
+  ) {
     return hash;
   }
   return 'home';
@@ -133,13 +141,13 @@ export function App() {
     const syncPostAuthTab = () => {
       try {
         const target = window.sessionStorage.getItem('mastgor_post_auth_tab');
-        if (target === 'suggestions') {
+        if (target === 'suggestions' || target === 'fishing') {
           window.sessionStorage.removeItem('mastgor_post_auth_tab');
-          setActiveTab('suggestions');
+          setActiveTab(target);
           if (window.location.search.includes('code=')) {
-            window.history.replaceState(null, '', `${window.location.pathname}#suggestions`);
-          } else if (window.location.hash !== '#suggestions') {
-            window.location.hash = 'suggestions';
+            window.history.replaceState(null, '', `${window.location.pathname}#${target}`);
+          } else if (window.location.hash !== `#${target}`) {
+            window.location.hash = target;
           }
         }
       } catch {
@@ -301,9 +309,9 @@ export function App() {
     await refreshSuggestions();
   };
 
-  const handleTwitchLogin = async () => {
+  const handleTwitchLogin = async (returnTab: TabId = 'suggestions') => {
     try {
-      await signInWithTwitch();
+      await signInWithTwitch(returnTab);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Ошибка входа через Twitch', true);
     }
@@ -486,7 +494,7 @@ export function App() {
             twitchUser={twitchUser}
             authLoading={authLoading}
             myVotes={myVotes}
-            onTwitchLogin={handleTwitchLogin}
+            onTwitchLogin={() => handleTwitchLogin('suggestions')}
             onTwitchLogout={handleTwitchLogout}
             onSubmitMySuggestion={handleViewerSubmitSuggestion}
             onDeleteMySuggestion={handleViewerDeleteSuggestion}
@@ -506,6 +514,15 @@ export function App() {
             onClearFocusDate={() => setFocusDateKey(null)}
             isAdmin={IS_ADMIN}
             onSaveStreams={handleSaveStreams}
+          />
+        )}
+        {activeTab === 'fishing' && (
+          <FishingTab
+            twitchUser={twitchUser}
+            authLoading={authLoading}
+            onTwitchLogin={() => handleTwitchLogin('fishing')}
+            onTwitchLogout={handleTwitchLogout}
+            onNotify={showToast}
           />
         )}
       </main>

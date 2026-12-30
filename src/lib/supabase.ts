@@ -2,6 +2,7 @@ import { createClient, type User } from '@supabase/supabase-js';
 import type {
   CalendarData,
   FaqItem,
+  FishingScoreEntry,
   GameItem,
   GameSource,
   GameStatus,
@@ -11,6 +12,7 @@ import type {
   SuggestionItem,
   SuggestionSource,
   SuggestionStatus,
+  TabId,
   TwitchAuthUser,
 } from '../types';
 
@@ -58,9 +60,9 @@ export function extractTwitchUser(user: User | null | undefined): TwitchAuthUser
   };
 }
 
-export async function signInWithTwitch(): Promise<void> {
+export async function signInWithTwitch(returnTab: TabId = 'suggestions'): Promise<void> {
   try {
-    window.sessionStorage.setItem('mastgor_post_auth_tab', 'suggestions');
+    window.sessionStorage.setItem('mastgor_post_auth_tab', returnTab);
   } catch {
     // ignore storage errors
   }
@@ -313,5 +315,121 @@ export async function voteMySuggestion(
     dislikesCount: Number(row.dislikes_count || 0),
     score: Number(row.score || 0),
     myVote: (Number(row.my_vote) === 1 ? 1 : Number(row.my_vote) === -1 ? -1 : 0) as -1 | 0 | 1,
+  };
+}
+
+interface FishingScoreRow {
+  user_id: string;
+  player_name: string;
+  avatar_url: string | null;
+  total_score: number;
+  total_fish: number;
+  best_catch_score: number;
+  best_catch_name: string | null;
+  discovered_species: string[] | null;
+  updated_at: string;
+}
+
+export interface FishingLeaderboardResult {
+  top: FishingScoreEntry[];
+  tableReady: boolean;
+}
+
+function mapFishingRow(row: FishingScoreRow): FishingScoreEntry {
+  return {
+    userId: row.user_id,
+    playerName: row.player_name || 'Рыбак',
+    ...(row.avatar_url ? { avatarUrl: row.avatar_url } : {}),
+    totalScore: Number(row.total_score || 0),
+    totalFish: Number(row.total_fish || 0),
+    bestCatchScore: Number(row.best_catch_score || 0),
+    ...(row.best_catch_name ? { bestCatchName: row.best_catch_name } : {}),
+    discoveredSpecies: Array.isArray(row.discovered_species) ? row.discovered_species : [],
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function fetchFishingLeaderboardFromDb(
+  limit = 10,
+): Promise<FishingLeaderboardResult> {
+  const { data, error } = await supabase
+    .from('fishing_scores')
+    .select(
+      'user_id, player_name, avatar_url, total_score, total_fish, best_catch_score, best_catch_name, discovered_species, updated_at',
+    )
+    .order('total_score', { ascending: false })
+    .order('updated_at', { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    if (
+      error.code === '42P01' ||
+      error.code === '42703' ||
+      error.message.toLowerCase().includes('fishing_scores')
+    ) {
+      return { top: [], tableReady: false };
+    }
+    throw error;
+  }
+
+  return {
+    tableReady: true,
+    top: ((data || []) as FishingScoreRow[]).map(mapFishingRow),
+  };
+}
+
+export async function fetchMyFishingScoreFromDb(
+  userIds: string[],
+): Promise<FishingScoreEntry | null> {
+  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return null;
+
+  const { data, error } = await supabase
+    .from('fishing_scores')
+    .select(
+      'user_id, player_name, avatar_url, total_score, total_fish, best_catch_score, best_catch_name, discovered_species, updated_at',
+    )
+    .in('user_id', uniqueIds)
+    .order('total_score', { ascending: false })
+    .limit(1);
+
+  if (error || !data || data.length === 0) return null;
+  return mapFishingRow(data[0] as FishingScoreRow);
+}
+
+export async function startFishingCastInDb(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('start_fishing_cast');
+  if (error) return null;
+  return typeof data === 'string' ? data : null;
+}
+
+export async function recordFishingCatchToDb(input: {
+  castId: string | null;
+  speciesId: string;
+  sizeCm: number;
+  perfect: boolean;
+  treasure: boolean;
+}): Promise<{
+  totalScore: number;
+  totalFish: number;
+  awardedPoints: number;
+  discoveredSpecies: string[];
+  rank: number | null;
+}> {
+  const { data, error } = await supabase.rpc('record_fishing_catch', {
+    p_cast_id: input.castId,
+    p_species_id: input.speciesId,
+    p_size_cm: Math.max(1, Math.round(input.sizeCm)),
+    p_perfect: input.perfect,
+    p_treasure: input.treasure,
+  });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    totalScore: Number(row?.total_score ?? 0),
+    totalFish: Number(row?.total_fish ?? 0),
+    awardedPoints: Number(row?.awarded_points ?? 0),
+    discoveredSpecies: Array.isArray(row?.discovered_species) ? row.discovered_species : [],
+    rank: row?.rank != null ? Number(row.rank) : null,
   };
 }
