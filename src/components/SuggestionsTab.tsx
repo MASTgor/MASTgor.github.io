@@ -49,19 +49,6 @@ const ArrowDownIcon = () => (
   </svg>
 );
 
-const TwitchIcon = () => (
-  <svg
-    className="twitch-btn-icon"
-    width="15"
-    height="15"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <path d="M4.265 3 3 6.236v13.223h4.502V22l2.531-2.541h3.937L21 12.429V3H4.265zm15.047 8.587-2.812 2.813h-4.5l-2.391 2.39v-2.39H5.813V4.688h13.499v6.899zM15.938 7.5h1.687v4.781h-1.687V7.5zm-4.5 0h1.687v4.781h-1.687V7.5z" />
-  </svg>
-);
-
 export function SuggestionsTab({
   suggestions,
   loading = false,
@@ -316,8 +303,7 @@ export function SuggestionsTab({
               className="btn btn-sm btn-twitch"
               onClick={onTwitchLogin}
             >
-              <TwitchIcon />
-              <span>Войти через Twitch</span>
+              Войти через Twitch
             </button>
           )}
         </div>

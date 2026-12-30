@@ -16,6 +16,8 @@ const STATUS_LABELS: Record<GameStatus, string> = {
   completed: 'Пройдено',
 };
 
+const VISA_TONES = ['t-lagoon', 't-palm', 't-coral', 't-mango'] as const;
+
 interface GameDetailsModalProps {
   game: GameItem;
   streams: StreamRecord[];
@@ -47,14 +49,21 @@ export function GameDetailsModal({ game, streams, calendar, onClose }: GameDetai
       aria-label={game.name}
       onClick={onClose}
     >
-      <div className="panel modal-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="panel v3-card is-lagoon modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="panel-header">
           <h2 className="panel-title">
             {game.name}
             {game.year ?? ''}
           </h2>
-          <button type="button" className="btn btn-sm" onClick={onClose} aria-label="Закрыть">
-            ×
+          <button
+            type="button"
+            className="btn btn-sm btn-icon"
+            onClick={onClose}
+            aria-label="Закрыть"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
           </button>
         </div>
 
@@ -68,7 +77,9 @@ export function GameDetailsModal({ game, streams, calendar, onClose }: GameDetai
               <span className={`badge ${game.source === 'twitch' ? 'badge-game' : 'badge-show'}`}>
                 {game.source === 'twitch' ? 'Игра' : 'Просмотр'}
               </span>
-              <span className="badge">{STATUS_LABELS[game.status]}</span>
+              <span className={`badge badge-status-${game.status}`}>
+                {STATUS_LABELS[game.status]}
+              </span>
             </div>
 
             <div className="modal-stats">
@@ -100,17 +111,17 @@ export function GameDetailsModal({ game, streams, calendar, onClose }: GameDetai
               <div className="game-links">
                 {game.vodUrl && (
                   <a
-                    className="btn btn-sm"
+                    className="btn btn-sm btn-lagoon"
                     href={game.vodUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Запись (VOD)
+                    Запись
                   </a>
                 )}
                 {game.boostyUrl && (
                   <a
-                    className="btn btn-sm btn-boosty"
+                    className="btn btn-sm btn-coral"
                     href={game.boostyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -154,7 +165,10 @@ export function GameDetailsModal({ game, streams, calendar, onClose }: GameDetai
                     {parsed.tags.length > 0 && (
                       <div className="stream-tags">
                         {parsed.tags.map((tag, idx) => (
-                          <span key={`${tag}-${idx}`} className="tag-badge">
+                          <span
+                            key={`${tag}-${idx}`}
+                            className={`visa-tag ${VISA_TONES[idx % VISA_TONES.length]}`}
+                          >
                             {tag}
                           </span>
                         ))}
@@ -174,12 +188,12 @@ export function GameDetailsModal({ game, streams, calendar, onClose }: GameDetai
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            VOD
+                            Запись
                           </a>
                         )}
                         {s.boostyUrl && (
                           <a
-                            className="btn btn-sm btn-boosty"
+                            className="btn btn-sm btn-coral"
                             href={s.boostyUrl}
                             target="_blank"
                             rel="noopener noreferrer"

@@ -11,11 +11,13 @@ export function toDateKey(timestamp: number): string {
 export function formatDateRu(dateInput: string | number): string {
   const d = typeof dateInput === 'number' ? new Date(dateInput) : new Date(`${dateInput}T12:00:00`);
   if (Number.isNaN(d.getTime())) return String(dateInput);
-  return d.toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  return d
+    .toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+    .replace(/\s*г\.?$/i, '');
 }
 
 export function formatDateTimeRu(timestamp: number): string {

@@ -1,0 +1,100 @@
+/* =========================================================
+   ОСТРОВ МАСТОГОРИЯ v3 — Общие дизайн-токены (DESIGN_SYSTEM.md)
+   Синхронизировано с D:\work\twitch-widget-exe\Widgets\shared\tokens.css
+   Единая палитра «Море · Солнце · Песок»:
+     - Плотный тёплый картон 300gsm и глубокие морские чернила;
+     - 5 красок-компаньонов в полных триадах (primary / deep / accent);
+     - Палитра материалов: море, песок, тик, дрифтвуд, латунь, сланец, Полароид.
+   Правило: ноль системных эмодзи — только типографика и SVG.
+   ========================================================= */
+
+:root {
+  --in-oklab: ;
+
+  /* Шрифты */
+  --font-display: 'Rubik', system-ui, sans-serif;
+  --font-body:    'Golos Text', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+
+  /* 1. Бумага картона 300gsm и чернила */
+  --paper-top:    #fbf3e4;
+  --paper-mid:    #f6ebd4;
+  --paper-bot:    #eee0c4;
+  --paper-grad:   linear-gradient(135deg, #fbf3e4 0%, #f6ebd4 56%, #eee0c4 100%);
+
+  --paper:        var(--paper-top);
+  --paper-tint:   var(--paper-mid);
+  --paper-deep:   var(--paper-bot);
+
+  --ink-text:     #132a31;
+  --ink-muted:    rgba(19, 42, 49, 0.64);
+  --ink-soft:     rgba(19, 42, 49, 0.46);
+  --ink-light:    #fbf5e8;
+  --line-soft:    rgba(20, 44, 52, 0.12);
+  --line-perf:    rgba(20, 44, 52, 0.28);
+  --line-strong:  #1c3a43;
+
+  /* 2. 5 красок-компаньонов (primary / deep / accent) */
+  /* Холодная группа */
+  --ink-lagoon:        #0d838f;
+  --ink-lagoon-deep:   #0a5861;
+  --ink-lagoon-accent: #7bc4c7;
+
+  --ink-palm:          #1d8054;
+  --ink-palm-deep:     #14593a;
+  --ink-palm-accent:   #83c4a4;
+
+  --ink-tropic:        #245882;
+  --ink-tropic-deep:   #173b59;
+  --ink-tropic-accent: #7fa8cc;
+
+  /* Тёплая группа */
+  --ink-coral:         #d4583f;
+  --ink-coral-deep:    #8f2e1c;
+  --ink-coral-accent:  #ebb093;
+
+  --ink-mango:         #c47a1b;
+  --ink-mango-deep:    #7d4a08;
+  --ink-mango-accent:  #e7c178;
+
+  /* 3. Материалы «Море · Солнце · Песок» */
+  --sand-top:       #edd9b4;
+  --sand-bot:       #e4ca9c;
+
+  --sea-shallow:    #1396a6;
+  --sea-mid:        #0e8496;
+  --sea-deep:       #0b6f82;
+  --sea-abyss:      #0a2e3d;
+  --sea-foam:       #b0f2f8;
+
+  --teak-light:     #8c5c34;
+  --teak-mid:       #6d4323;
+  --teak-dark:      #523017;
+  --teak-deep:      #3c210e;
+
+  --driftwood-top:  #eed8b2;
+  --driftwood-mid:  #e6cca2;
+  --driftwood-bot:  #dfc08f;
+  --driftwood-ink:  #3d2712;
+
+  --brass-light:    #ebd089;
+  --brass-mid:      #c9a255;
+  --sun-glow:       rgba(255, 245, 212, 0.16);
+
+  --slate-bg:       #171e23;
+  --slate-surface:  #1f272d;
+  --slate-border:   #2b353d;
+
+  --polaroid-bg:    #fdfbf7;
+  --polaroid-well:  #e6dcc8;
+  --shadow-contact: rgba(16, 22, 26, 0.36);
+
+  /* Фирменный угол полосок и скосов */
+  --stripe-angle: -45deg;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}

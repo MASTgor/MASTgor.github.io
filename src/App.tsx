@@ -3,6 +3,7 @@ import { CalendarTab } from './components/CalendarTab';
 import { GamesTab } from './components/GamesTab';
 import { HomeTab } from './components/HomeTab';
 import { SuggestionsTab } from './components/SuggestionsTab';
+import { WaterBackdrop } from './components/WaterBackdrop';
 import type { SuggestionDraft } from './components/AdminModals';
 import type {
   CalendarData,
@@ -226,7 +227,7 @@ export function App() {
 
   const handleSaveFaq = async (nextFaq: FaqItem[]) => {
     setFaqList(nextFaq);
-    await saveKind('faq', { faq: nextFaq }, 'FAQ сохранён');
+    await saveKind('faq', { faq: nextFaq }, 'Вопросы сохранены');
   };
 
   const refreshSuggestions = async () => {
@@ -322,7 +323,7 @@ export function App() {
     try {
       await submitMySuggestion(input);
       await refreshSuggestions();
-      showToast('Предложение сохранено!');
+      showToast('Предложение сохранено');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Не удалось отправить предложение', true);
       throw err;
@@ -384,7 +385,7 @@ export function App() {
       return;
     }
     loadAllData();
-    showToast('Данные синхронизированы!');
+    showToast('Данные синхронизированы');
   };
 
   const handlePublish = async () => {
@@ -395,7 +396,7 @@ export function App() {
       showToast(data.error || 'Ошибка пуша', true);
       return;
     }
-    showToast(data.message || 'Опубликовано!');
+    showToast(data.message || 'Опубликовано');
   };
 
   const navigate = (tab: TabId) => {
@@ -413,10 +414,14 @@ export function App() {
 
   return (
     <div className="site-shell">
+      <WaterBackdrop />
+
       <header className="site-header">
         <div className="site-header-inner">
           <button type="button" className="brand-btn" onClick={() => navigate('home')}>
-            <img src="/ava.png" alt="MASTgor" className="brand-avatar" />
+            <span className="brand-polaroid" aria-hidden="true">
+              <img src="/ava.png" alt="" width={34} height={34} className="brand-avatar" />
+            </span>
             <span className="brand-name">MASTgor</span>
           </button>
 
@@ -425,6 +430,7 @@ export function App() {
               <button
                 key={tab.id}
                 type="button"
+                aria-current={activeTab === tab.id ? 'page' : undefined}
                 className={`nav-tab ${activeTab === tab.id ? 'is-active' : ''}`}
                 onClick={() => navigate(tab.id)}
               >
@@ -435,7 +441,7 @@ export function App() {
 
           {IS_ADMIN && (
             <div className="admin-header-actions">
-              <button type="button" className="btn btn-sm" onClick={handleSync}>
+              <button type="button" className="btn btn-sm btn-ghost-light" onClick={handleSync}>
                 Синхронизация
               </button>
               <button type="button" className="btn btn-sm btn-primary" onClick={handlePublish}>
@@ -509,11 +515,17 @@ export function App() {
           <a href="https://www.twitch.tv/mastgor" target="_blank" rel="noopener noreferrer">
             twitch.tv/mastgor
           </a>
+          <span className="footer-sep" aria-hidden="true">·</span>
+          <a href="https://t.me/mastgor" target="_blank" rel="noopener noreferrer">
+            t.me/mastgor
+          </a>
         </div>
       </footer>
 
       {toast && (
-        <div className={`admin-toast ${toast.isError ? 'is-error' : ''}`}>{toast.text}</div>
+        <div className={`admin-toast ${toast.isError ? 'is-error' : ''}`} role="status">
+          {toast.text}
+        </div>
       )}
     </div>
   );

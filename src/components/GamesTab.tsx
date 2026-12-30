@@ -78,43 +78,45 @@ export function GamesTab({
           })}
         </div>
 
-        <div className="admin-toolbar-right">
-          <div className="nav-tabs sub-tabs source-filter-tabs" role="tablist" aria-label="Тип">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sourceFilter === 'all'}
-              className={`nav-tab ${sourceFilter === 'all' ? 'is-active' : ''}`}
-              onClick={() => setSourceFilter('all')}
-            >
-              Все
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sourceFilter === 'twitch'}
-              className={`nav-tab ${sourceFilter === 'twitch' ? 'is-active' : ''}`}
-              onClick={() => setSourceFilter('twitch')}
-            >
-              Игры
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sourceFilter === 'kinopoisk'}
-              className={`nav-tab ${sourceFilter === 'kinopoisk' ? 'is-active' : ''}`}
-              onClick={() => setSourceFilter('kinopoisk')}
-            >
-              Фильмы
-            </button>
+        <div className="admin-toolbar-right games-toolbar-right">
+          <div className="games-filter-search-pair">
+            <div className="nav-tabs sub-tabs source-filter-tabs" role="tablist" aria-label="Тип">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sourceFilter === 'all'}
+                className={`nav-tab ${sourceFilter === 'all' ? 'is-active' : ''}`}
+                onClick={() => setSourceFilter('all')}
+              >
+                Все
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sourceFilter === 'twitch'}
+                className={`nav-tab ${sourceFilter === 'twitch' ? 'is-active' : ''}`}
+                onClick={() => setSourceFilter('twitch')}
+              >
+                Игры
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sourceFilter === 'kinopoisk'}
+                className={`nav-tab ${sourceFilter === 'kinopoisk' ? 'is-active' : ''}`}
+                onClick={() => setSourceFilter('kinopoisk')}
+              >
+                Фильмы
+              </button>
+            </div>
+            <input
+              type="text"
+              className="search-input games-search-input"
+              placeholder="Поиск по названию..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
-          <input
-            type="text"
-            className="search-input games-search-input"
-            placeholder="Поиск по названию..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
           {isAdmin && (
             <button
               type="button"

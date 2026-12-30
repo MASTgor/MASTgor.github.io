@@ -19,7 +19,6 @@ import {
 import { FaqEditorModal } from './AdminModals';
 import { GameDetailsModal } from './GameDetailsModal';
 import { PixelLoader } from './PixelLoader';
-import { SnakeWidget } from './SnakeWidget';
 
 interface HomeTabProps {
   games: GameItem[];
@@ -32,6 +31,21 @@ interface HomeTabProps {
   onSaveFaq?: (next: FaqItem[]) => void;
   onOpenDate?: (dateKey: string) => void;
 }
+
+const VISA_TONES = ['t-lagoon', 't-palm', 't-coral', 't-mango'] as const;
+
+const EditGlyph = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" />
+  </svg>
+);
+
+const CompassGlyph = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <polygon points="10,10 16,8 14,14 8,16" fill="currentColor" stroke="none" />
+  </svg>
+);
 
 export function HomeTab({
   games,
@@ -94,100 +108,118 @@ export function HomeTab({
     return games.find((g) => g.name.toLowerCase() === targetName);
   };
 
-  const previewUrl =
-    liveState.status === 'live'
-      ? 'https://static-cdn.jtvnw.net/previews-ttv/live_user_mastgor-640x360.jpg'
-      : null;
-
+  const isLive = liveState.status === 'live';
+  const livePreviewUrl = 'https://static-cdn.jtvnw.net/previews-ttv/live_user_mastgor-640x360.jpg';
   const isInitialEmptyLoading = loading && streams.length === 0 && games.length === 0;
 
   return (
     <div className="page-stack">
-      <section className="hero-card">
-        <div className="hero-body">
-          <div className="hero-top">
-            <span className={`live-pill ${liveState.status === 'live' ? 'is-live' : ''}`}>
-              <span className="live-dot" />
-              {liveState.status === 'live'
-                ? `В эфире${liveState.uptimeText ? ` (${liveState.uptimeText})` : ''}`
-                : liveState.status === 'loading'
-                  ? 'Проверка эфира...'
-                  : 'Сейчас офлайн'}
-            </span>
+      <div className="hero-ticket-wrap">
+        <section className="hero-ticket" aria-label="MASTgor">
+          <div className="hero-ticket-main">
+            <header className="v3-card-head">
+              <h1 className="v3-kicker">Остров Мастогория</h1>
+            </header>
+
+            <p className="hero-desc">
+              Маст. Стримлю пиксели, рисую эмодзи. Люблю игры нулевых и пудинг
+            </p>
+
+            <div className="hero-actions">
+              <a
+                className="btn btn-lagoon"
+                href="https://www.twitch.tv/mastgor"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Twitch
+              </a>
+              <a
+                className="btn btn-tropic"
+                href="https://t.me/mastgor"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Telegram
+              </a>
+              <a
+                className="btn btn-coral"
+                href="https://boosty.to/mastgor"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Boosty
+              </a>
+              <a
+                className="btn btn-mango"
+                href="https://www.donationalerts.com/r/mastgor"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Поддержать
+              </a>
+            </div>
           </div>
 
-          <p className="hero-desc">
-            Маст. Стримлю пиксели, рисую эмодзи. Люблю игры нулевых и пудинг
-          </p>
+          <div className="hero-ticket-perf" aria-hidden="true" />
 
-          <div className="hero-actions">
-            <a
-              className="btn btn-twitch"
-              href="https://www.twitch.tv/mastgor"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Twitch
-            </a>
-            <a
-              className="btn btn-telegram"
-              href="https://t.me/mastgor"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Telegram
-            </a>
-            <a
-              className="btn btn-boosty"
-              href="https://boosty.to/mastgor"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Boosty
-            </a>
-            <a
-              className="btn btn-primary"
-              href="https://www.donationalerts.com/r/mastgor"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              DonationAlerts
-            </a>
+          <div className="hero-ticket-stub">
+            <figure className="island-polaroid">
+              <div className="island-viewport">
+                {isLive && !previewError ? (
+                  <img
+                    src={livePreviewUrl}
+                    alt="Превью прямого эфира MASTgor"
+                    width={640}
+                    height={360}
+                    fetchPriority="high"
+                    className="island-photo"
+                    onError={() => setPreviewError(true)}
+                  />
+                ) : (
+                  <img
+                    src="/offline.jpeg"
+                    alt="Стрим не в сети"
+                    width={960}
+                    height={540}
+                    fetchPriority="high"
+                    className="island-photo"
+                  />
+                )}
+              </div>
+
+              <figcaption className="island-polaroid-foot">
+                <span className={`stream-status ${isLive ? 'is-online' : ''}`}>
+                  <span className="stream-status-dot" aria-hidden="true" />
+                  {isLive ? 'В сети' : 'Не в сети'}
+                </span>
+
+                {isLive && (
+                  <a
+                    className="btn btn-sm btn-coral"
+                    href="https://www.twitch.tv/mastgor"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Смотреть
+                  </a>
+                )}
+              </figcaption>
+            </figure>
           </div>
-        </div>
-
-        {previewUrl && !previewError ? (
-          <a
-            className="hero-preview-wrap"
-            href="https://www.twitch.tv/mastgor"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <img
-              src={previewUrl}
-              alt="Превью стрима MASTgor"
-              className="hero-preview-img"
-              onError={() => setPreviewError(true)}
-            />
-            <span className="hero-preview-badge">LIVE</span>
-          </a>
-        ) : (
-          <SnakeWidget />
-        )}
-      </section>
+        </section>
+      </div>
 
       {isInitialEmptyLoading ? (
         <PixelLoader label="Загрузка данных..." />
       ) : (
         <>
           <div className="home-top-row">
-            <section className="panel home-panel home-panel-past">
+            <section className="panel v3-card is-mango home-panel">
               <div className="panel-header">
-                <h2 className="panel-title home-title-accent home-accent-past">Прошлый стрим</h2>
-                {latestStream && (
-                  <span className="home-date-pill">{formatDateRu(toDateKey(latestStream.start))}</span>
-                )}
+                <h2 className="panel-title">Прошлый стрим</h2>
               </div>
+
               {latestStream ? (() => {
                 const parsed = parseStreamTitle(latestStream.title);
                 const streamDateKey = toDateKey(latestStream.start);
@@ -201,47 +233,53 @@ export function HomeTab({
                   matchedGame?.source === 'kinopoisk' ||
                   latestStream.game.toLowerCase() === 'just chatting';
                 const displayCategory = matchedShow
-                  ? `${latestStream.game} • ${matchedShow.name}`
+                  ? `${latestStream.game} · ${matchedShow.name}`
                   : latestStream.game;
 
                 return (
-                  <article
-                    className="mini-card home-stretch-card is-clickable"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onOpenDate?.(streamDateKey)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onOpenDate?.(streamDateKey);
-                      }
-                    }}
-                  >
+                  <article className="mini-card home-stretch-card has-stretched-trigger">
                     {cover && (
-                      <img
-                        src={cover}
-                        alt={displayCategory}
-                        className="mini-cover"
-                        loading="lazy"
-                      />
+                      <div className="mini-cover-frame">
+                        <img
+                          src={cover}
+                          alt={displayCategory}
+                          className="mini-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
                     )}
                     <div className="mini-content">
                       <div className="mini-head">
-                        <span className="mini-title">{displayCategory}</span>
+                        <h3 className="mini-title">
+                          <button
+                            type="button"
+                            className="card-stretch-trigger"
+                            onClick={() => onOpenDate?.(streamDateKey)}
+                          >
+                            {displayCategory}
+                          </button>
+                        </h3>
                         <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
                           {isShow ? 'Просмотр' : 'Игра'}
                         </span>
                       </div>
+
                       {parsed.tags.length > 0 && (
                         <div className="stream-tags">
                           {parsed.tags.map((tag, idx) => (
-                            <span key={`${tag}-${idx}`} className="tag-badge">
+                            <span
+                              key={`${tag}-${idx}`}
+                              className={`visa-tag ${VISA_TONES[idx % VISA_TONES.length]}`}
+                            >
                               {tag}
                             </span>
                           ))}
                         </div>
                       )}
-                      <div className="last-stream-title">{parsed.cleanTitle}</div>
+
+                      <p className="last-stream-title">{parsed.cleanTitle}</p>
+
                       <div className="mini-meta">
                         <span>{formatDateTimeRu(latestStream.start)}</span>
                         <span>Длительность: {formatDuration(latestStream.start, latestStream.end)}</span>
@@ -250,18 +288,15 @@ export function HomeTab({
                   </article>
                 );
               })() : (
-                <p className="muted">История стримов пока пуста.</p>
+                <div className="mini-card home-stretch-card home-empty-card">
+                  <p className="muted">История стримов пока пуста.</p>
+                </div>
               )}
             </section>
 
-            <section className="panel home-panel home-panel-next">
+            <section className="panel v3-card is-palm home-panel">
               <div className="panel-header">
-                <h2 className="panel-title home-title-accent home-accent-next">Ближайший стрим</h2>
-                {nearestPlannedDay && (
-                  <span className="home-date-pill is-next">
-                    {formatDateRu(nearestPlannedDay.dateKey)}
-                  </span>
-                )}
+                <h2 className="panel-title">Ближайший стрим</h2>
               </div>
 
               {!nearestPlannedDay ? (
@@ -277,34 +312,36 @@ export function HomeTab({
                 const source = entry.source || matchedGame?.source || 'twitch';
                 const isShow = source === 'kinopoisk';
                 return (
-                  <article
-                    className="mini-card home-stretch-card is-clickable"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onOpenDate?.(nearestPlannedDay.dateKey);
-                      }
-                    }}
-                  >
+                  <article className="mini-card home-stretch-card has-stretched-trigger">
                     {cover && (
-                      <img
-                        src={cover}
-                        alt={entry.title || ''}
-                        className="mini-cover"
-                        loading="lazy"
-                      />
+                      <div className="mini-cover-frame">
+                        <img
+                          src={cover}
+                          alt={entry.title || ''}
+                          className="mini-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
                     )}
                     <div className="mini-content">
                       <div className="mini-head">
-                        <span className="mini-title">{entry.title}</span>
+                        <h3 className="mini-title">
+                          <button
+                            type="button"
+                            className="card-stretch-trigger"
+                            onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
+                          >
+                            {entry.title}
+                          </button>
+                        </h3>
                         <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
                           {isShow ? 'Просмотр' : 'Игра'}
                         </span>
                       </div>
+
                       {entry.note && <div className="checkpoint-box">{entry.note}</div>}
+
                       <div className="mini-meta">
                         <span className="next-stream-note">
                           Дата: <strong>{formatDateRu(nearestPlannedDay.dateKey)}</strong>
@@ -328,32 +365,37 @@ export function HomeTab({
                     return (
                       <article
                         key={`${nearestPlannedDay.dateKey}-${idx}`}
-                        className="upcoming-tile is-clickable"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onOpenDate?.(nearestPlannedDay.dateKey);
-                          }
-                        }}
+                        className="upcoming-tile has-stretched-trigger"
                       >
                         {cover ? (
-                          <img
-                            src={cover}
-                            alt={entry.title || ''}
-                            className="upcoming-tile-cover"
-                            loading="lazy"
-                          />
+                          <div className="upcoming-tile-cover-frame">
+                            <img
+                              src={cover}
+                              alt={entry.title || ''}
+                              className="upcoming-tile-cover"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
                         ) : (
                           <div className="upcoming-tile-cover upcoming-tile-cover-empty">?</div>
                         )}
                         <span className={`badge ${isShow ? 'badge-show' : 'badge-game'}`}>
                           {isShow ? 'Просмотр' : 'Игра'}
                         </span>
-                        <div className="upcoming-tile-title">{entry.title}</div>
-                        {entry.time && <div className="upcoming-tile-time">{entry.time}</div>}
+                        <h3 className="upcoming-tile-title">
+                          <button
+                            type="button"
+                            className="card-stretch-trigger"
+                            onClick={() => onOpenDate?.(nearestPlannedDay.dateKey)}
+                          >
+                            {entry.title}
+                          </button>
+                        </h3>
+                        <div className="upcoming-tile-time">
+                          {formatDateRu(nearestPlannedDay.dateKey)}
+                          {entry.time ? ` · ${entry.time}` : ''}
+                        </div>
                       </article>
                     );
                   })}
@@ -362,15 +404,11 @@ export function HomeTab({
             </section>
           </div>
 
-          <section className="panel home-panel-active">
+          <section className="panel v3-card is-lagoon">
             <div className="panel-header">
-              <h2 className="panel-title home-title-accent home-accent-active">
-                Сейчас проходим и смотрим
-              </h2>
-              {inProgress.length > 0 && (
-                <span className="home-date-pill">{inProgress.length}</span>
-              )}
+              <h2 className="panel-title">Сейчас проходим и смотрим</h2>
             </div>
+
             {inProgress.length === 0 ? (
               <p className="muted">Пока нет активных игр или позиций для просмотра.</p>
             ) : (
@@ -378,26 +416,28 @@ export function HomeTab({
                 {inProgress.map((item) => {
                   const nextDate = findNextStreamDate(item, calendar);
                   return (
-                    <article
-                      key={item.id}
-                      className="mini-card is-clickable"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setSelectedGame(item)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedGame(item);
-                        }
-                      }}
-                    >
-                      <img src={item.image} alt={item.name} className="mini-cover" loading="lazy" />
+                    <article key={item.id} className="mini-card has-stretched-trigger">
+                      <div className="mini-cover-frame">
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="mini-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
                       <div className="mini-content">
                         <div className="mini-head">
-                          <span className="mini-title">
-                            {item.name}
-                            {item.year ?? ''}
-                          </span>
+                          <h3 className="mini-title">
+                            <button
+                              type="button"
+                              className="card-stretch-trigger"
+                              onClick={() => setSelectedGame(item)}
+                            >
+                              {item.name}
+                              {item.year ?? ''}
+                            </button>
+                          </h3>
                           <span
                             className={`badge ${item.source === 'twitch' ? 'badge-game' : 'badge-show'}`}
                           >
@@ -414,25 +454,27 @@ export function HomeTab({
                         <div className="mini-meta">
                           {nextDate ? (
                             <span className="next-stream-note">
-                              Скоро новый стрим: <strong>{formatDateRu(nextDate)}</strong>
+                              Скоро стрим: <strong>{formatDateRu(nextDate)}</strong>
                             </span>
                           ) : (
                             item.lastStreamDate && (
                               <span>Последний стрим: {formatDateRu(item.lastStreamDate)}</span>
                             )
                           )}
-                          <div className="mini-links" onClick={(e) => e.stopPropagation()}>
-                            {item.vodUrl && (
-                              <a href={item.vodUrl} target="_blank" rel="noopener noreferrer">
-                                VOD
-                              </a>
-                            )}
-                            {item.boostyUrl && (
-                              <a href={item.boostyUrl} target="_blank" rel="noopener noreferrer">
-                                Boosty
-                              </a>
-                            )}
-                          </div>
+                          {(item.vodUrl || item.boostyUrl) && (
+                            <div className="mini-links">
+                              {item.vodUrl && (
+                                <a href={item.vodUrl} target="_blank" rel="noopener noreferrer">
+                                  Запись
+                                </a>
+                              )}
+                              {item.boostyUrl && (
+                                <a href={item.boostyUrl} target="_blank" rel="noopener noreferrer">
+                                  Boosty
+                                </a>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </article>
@@ -446,16 +488,17 @@ export function HomeTab({
 
       {(faq.length > 0 || isAdmin) && (
         <>
-          <div className="retro-divider" aria-hidden="true">
-            {Array.from({ length: 24 }, (_, idx) => {
-              const cls =
-                idx < 8 ? 'retro-cell on' : idx === 8 ? 'retro-cell on tip' : 'retro-cell';
-              return <span key={idx} className={cls} />;
-            })}
+          <div className="island-divider" aria-hidden="true">
+            <span className="island-divider-line" />
+            <span className="island-divider-mark">
+              <CompassGlyph />
+            </span>
+            <span className="island-divider-line" />
           </div>
-          <section className="panel">
+
+          <section className="panel v3-card is-tropic">
             <div className="panel-header">
-              <h2 className="panel-title">Мини-FAQ</h2>
+              <h2 className="panel-title">Частые вопросы</h2>
               {isAdmin && (
                 <button
                   type="button"
@@ -466,6 +509,7 @@ export function HomeTab({
                 </button>
               )}
             </div>
+
             <div className="faq-grid">
               {faq.map((item, idx) => (
                 <article key={idx} className="faq-card">
@@ -476,9 +520,10 @@ export function HomeTab({
                         type="button"
                         className="btn btn-sm admin-edit-btn"
                         title="Редактировать"
+                        aria-label={`Редактировать вопрос: ${item.q}`}
                         onClick={() => setEditingFaq({ item, idx, isNew: false })}
                       >
-                        ✎
+                        <EditGlyph />
                       </button>
                     )}
                   </div>
